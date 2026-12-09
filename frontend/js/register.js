@@ -1,42 +1,101 @@
-document.addEventListener("DOMContentLoaded", function () {
 
+document.addEventListener("DOMContentLoaded", () => {
+    const API_URL = "http://localhost:5000/api";
+
+    // HTML elements
     const registerForm = document.getElementById("registerForm");
     const registerMessage = document.getElementById("registerMessage");
 
-    registerForm.addEventListener("submit", function (event) {
+    const fullNameInput = document.getElementById("fullName");
+    const studentIdInput = document.getElementById("studentId");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+
+    // Display messages
+    const showMessage = (message, type) => {
+        registerMessage.textContent = message;
+        registerMessage.className = `alert alert-${type} mb-3`;
+    };
+
+    registerForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const fullName = document.getElementById("fullName").value.trim();
-        const studentId = document.getElementById("studentId").value.trim();
-        const email = document.getElementById("email").value.trim();
-        const password = document.getElementById("password").value;
-        const confirmPassword = document.getElementById("confirmPassword").value;
+        const name = fullNameInput.value.trim();
+        const studentId = studentIdInput.value.trim().toUpperCase();
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
 
-        registerMessage.textContent = "";
-        registerMessage.className = "mb-3";
-
-        if (!fullName || !studentId || !email || !password || !confirmPassword) {
-            registerMessage.textContent = "Please complete all fields.";
-            registerMessage.classList.add("text-danger");
+        // Validate required fields
+        if (!name || !studentId || !email || !password || !confirmPassword) {
+            showMessage("Please complete all fields.", "danger");
             return;
         }
 
-        if (password.length < 8) {
-            registerMessage.textContent = "Password must contain at least 8 characters.";
-            registerMessage.classList.add("text-danger");
+        // Validate password
+        if (password.length < 6) {
+            showMessage("Password must contain at least 6 characters.", "danger");
             return;
         }
 
         if (password !== confirmPassword) {
-            registerMessage.textContent = "Passwords do not match.";
-            registerMessage.classList.add("text-danger");
+            showMessage("Passwords do not match.", "danger");
             return;
         }
 
-        registerMessage.textContent =
-            "Your details are valid. Account creation will be available after backend integration.";
+        const submitButton = registerForm.querySelector('button[type="submit"]');
+        const originalButtonText = submitButton.textContent;
 
-        registerMessage.classList.add("text-success");
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating Account...";
+
+        try {
+            // Send registration information to backend
+            const response = await fetch(`${API_URL}/auth/register`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    name,
+                    studentId,
+                    email,
+                    password,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                showMessage(
+                    data.message || "Registration failed. Please try again.",
+                    "danger"
+                );
+                return;
+            }
+
+            showMessage(
+                "Registration successful! Redirecting to login...",
+                "success"
+            );
+
+            registerForm.reset();
+
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 1500);
+
+        } catch (error) {
+            console.error("Registration error:", error);
+
+            showMessage(
+                "Unable to connect to the server. Please check your backend.",
+                "danger"
+            );
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = originalButtonText;
+        }
     });
-
 });

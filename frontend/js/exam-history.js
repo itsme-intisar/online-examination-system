@@ -6,7 +6,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const API_URL = "http://localhost:5000/api/mcq/attempts/history";
 
-    // Get the saved authentication information.
     const token =
         localStorage.getItem("token") ||
         sessionStorage.getItem("token");
@@ -15,13 +14,11 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.getItem("user") ||
         sessionStorage.getItem("user");
 
-    // Redirect users who are not logged in.
-    if (!token) {
+    if (!token || !savedUser) {
         window.location.href = "login.html";
         return;
     }
 
-    // Check whether the logged-in user is a student.
     try {
         const user = JSON.parse(savedUser);
 
@@ -32,35 +29,30 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
         localStorage.removeItem("user");
         sessionStorage.removeItem("user");
-
         window.location.href = "login.html";
         return;
     }
 
-    // Logout functionality.
-    logoutButton.addEventListener("click", (event) => {
-        event.preventDefault();
+    if (logoutButton) {
+        logoutButton.addEventListener("click", (event) => {
+            event.preventDefault();
 
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
 
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
+            window.location.href = "login.html";
+        });
+    }
 
-        window.location.href = "login.html";
-    });
-
-    // Display messages to the student.
     function showMessage(message, type = "info") {
         historyMessage.textContent = message;
         historyMessage.className = `alert alert-${type} mb-3`;
     }
 
-    // Format dates for display.
     function formatDate(dateValue) {
-        if (!dateValue) {
-            return "Not available";
-        }
+        if (!dateValue) return "Not available";
 
         const date = new Date(dateValue);
 
@@ -75,49 +67,46 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Format marks.
     function formatMarks(obtained, possible) {
         if (obtained === null || obtained === undefined) {
             return "Pending";
         }
 
-        return `${obtained} / ${possible}`;
+        return `${obtained} / ${possible ?? "N/A"}`;
     }
 
-    // Create a table cell safely.
     function createCell(value) {
         const cell = document.createElement("td");
         cell.textContent = value;
         return cell;
     }
 
-    // Display examination history.
     function displayHistory(history) {
         examHistoryBody.replaceChildren();
 
-        if (!history || history.length === 0) {
+        if (!Array.isArray(history) || history.length === 0) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
             cell.colSpan = 4;
             cell.className = "text-center text-muted py-4";
-            cell.textContent = "No examination attempts or submissions found yet.";
+            cell.textContent =
+                "No examination attempts or submissions found yet.";
 
             row.appendChild(cell);
             examHistoryBody.appendChild(row);
-
             return;
         }
 
         history.forEach((exam) => {
             const row = document.createElement("tr");
 
-            // Exam title.
+            // Examination name
             row.appendChild(
-                createCell(exam.examTitle || "Untitled Examination")
+                createCell(exam.exam || "Untitled Examination")
             );
 
-            // Examination date.
+            // Last activity date
             const examDate =
                 exam.lastActivityAt ||
                 exam.mcqSubmittedAt ||
@@ -125,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.appendChild(createCell(formatDate(examDate)));
 
-            // Score breakdown.
+            // Marks
             const scoreCell = document.createElement("td");
 
             const mcqScore = formatMarks(
@@ -148,11 +137,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.appendChild(scoreCell);
 
-            // Result status.
+            // Result status
             const statusCell = document.createElement("td");
             const statusBadge = document.createElement("span");
 
-            const status = (exam.resultStatus || "pending").toLowerCase();
+            const status = (exam.status || "pending").toLowerCase();
 
             statusBadge.className = "badge";
 
@@ -179,8 +168,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Fetch examination history from the backend.
     async function loadExamHistory() {
+        showMessage("Loading examination history...", "info");
+
         try {
             const response = await fetch(API_URL, {
                 method: "GET",
@@ -193,14 +183,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!response.ok || !data.success) {
                 if (response.status === 401) {
-                    showMessage(
-                        "Your session has expired. Please log in again.",
-                        "warning"
-                    );
-
                     localStorage.removeItem("token");
+                    localStorage.removeItem("user");
                     sessionStorage.removeItem("token");
+                    sessionStorage.removeItem("user");
 
+                    window.location.href = "login.html";
                     return;
                 }
 
@@ -209,8 +197,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
+            historyMessage.classList.add("d-none");
             displayHistory(data.history);
-
         } catch (error) {
             console.error("Exam history error:", error);
 

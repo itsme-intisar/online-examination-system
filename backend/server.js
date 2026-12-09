@@ -12,6 +12,7 @@ const questionRoutes = require("./routes/questionRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const teacherSubmissionRoutes = require("./routes/teacherSubmissionRoutes");
 const mcqRoutes = require("./routes/mcqRoutes");
+const leaderboardRoutes = require("./routes/leaderboardRoutes");
 
 // Import automatic MCQ expiry function
 const {
@@ -33,6 +34,7 @@ app.use("/api/questions", questionRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/teacher-submissions", teacherSubmissionRoutes);
 app.use("/api/mcq", mcqRoutes);
+app.use("/api/leaderboard", leaderboardRoutes);
 
 // Test route
 app.get("/", (req, res) => {

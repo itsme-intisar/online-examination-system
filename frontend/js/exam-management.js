@@ -35,6 +35,17 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    let editingExamId = null;
+
+    // Add a Cancel Editing button beside the Save button.
+    const cancelEditButton = document.createElement("button");
+    cancelEditButton.type = "button";
+    cancelEditButton.className = "btn btn-secondary ms-2";
+    cancelEditButton.textContent = "Cancel Editing";
+    cancelEditButton.style.display = "none";
+
+    submitExamButton.insertAdjacentElement("afterend", cancelEditButton);
+
     function logout() {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
@@ -100,6 +111,21 @@ document.addEventListener("DOMContentLoaded", function () {
         return date.toLocaleString();
     }
 
+    // Convert a date into the format required by datetime-local inputs.
+    function formatDateTimeLocal(dateValue) {
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+
+        const timezoneOffset = date.getTimezoneOffset();
+
+        return new Date(date.getTime() - timezoneOffset * 60000)
+            .toISOString()
+            .slice(0, 16);
+    }
+
     // Load examinations from the backend.
     async function loadExams() {
         try {
@@ -148,15 +174,27 @@ document.addEventListener("DOMContentLoaded", function () {
                                     View Details
                                 </a>
 
-                                ${exam.status === "published" || exam.status === "completed"
-                        ? `<span class="text-success align-self-center">Published</span>`
-                        : `
-                                        <button
-                                            class="btn btn-sm btn-success publish-button"
-                                            data-id="${escapeHTML(exam._id)}">
-                                            Publish
-                                        </button>
-                                    `
+                                ${exam.status === "draft"
+                        ? `
+                                    <button
+                                        class="btn btn-sm btn-warning edit-button"
+                                        data-id="${escapeHTML(exam._id)}">
+                                        Edit
+                                    </button>
+
+                                    <button
+                                        class="btn btn-sm btn-success publish-button"
+                                        data-id="${escapeHTML(exam._id)}">
+                                        Publish
+                                    </button>
+
+                                    <button
+                                        class="btn btn-sm btn-danger delete-button"
+                                        data-id="${escapeHTML(exam._id)}">
+                                        Delete
+                                    </button>
+                                `
+                        : `<span class="text-success align-self-center">Published</span>`
                     }
                             </div>
                         </td>
@@ -177,7 +215,130 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Create a new examination.
+    // Reset the form and exit editing mode.
+    function resetExamForm() {
+        examForm.reset();
+        editingExamId = null;
+
+        submitExamButton.textContent = "Save Examination";
+        cancelEditButton.style.display = "none";
+
+        submitExamButton.disabled = false;
+
+        const formCollapse = document.getElementById("createExamForm");
+
+        if (formCollapse) {
+            bootstrap.Collapse.getOrCreateInstance(formCollapse).hide();
+        }
+    }
+
+    // Fill the form with existing examination information.
+    function fillExamForm(exam) {
+        document.getElementById("title").value = exam.title || "";
+        document.getElementById("description").value = exam.description || "";
+        document.getElementById("instructions").value = exam.instructions || "";
+
+        document.getElementById("duration").value = exam.duration ?? "";
+        document.getElementById("totalMarks").value = exam.totalMarks ?? "";
+        document.getElementById("passingMarks").value = exam.passingMarks ?? "";
+
+        document.getElementById("startTime").value =
+            formatDateTimeLocal(exam.startTime);
+
+        document.getElementById("endTime").value =
+            formatDateTimeLocal(exam.endTime);
+    }
+
+    // Start editing an examination.
+    async function editExam(examId, editButton) {
+        try {
+            editButton.disabled = true;
+            editButton.textContent = "Loading...";
+
+            const data = await apiRequest(
+                `${API_URL}/exams/${encodeURIComponent(examId)}`
+            );
+
+            if (!data.exam) {
+                throw new Error("Examination information was not found.");
+            }
+
+            if (data.exam.status !== "draft") {
+                throw new Error("Only draft examinations can be edited.");
+            }
+
+            editingExamId = examId;
+
+            fillExamForm(data.exam);
+
+            submitExamButton.textContent = "Save Changes";
+            cancelEditButton.style.display = "inline-block";
+
+            const formCollapse = document.getElementById("createExamForm");
+
+            bootstrap.Collapse.getOrCreateInstance(formCollapse).show();
+
+            showMessage(
+                "You are editing an examination. Make your changes and click Save Changes.",
+                "info"
+            );
+
+            examForm.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            showMessage(error.message, "danger");
+        } finally {
+            editButton.disabled = false;
+            editButton.textContent = "Edit";
+        }
+    }
+
+    // Delete a draft examination.
+    async function deleteExam(examId, deleteButton) {
+        const confirmed = confirm(
+            "Are you sure you want to delete this examination?\n\n" +
+            "This action cannot be undone. Its questions will also be deleted.\n\n" +
+            "Examinations with student attempts or submissions cannot be deleted."
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        deleteButton.disabled = true;
+        deleteButton.textContent = "Deleting...";
+
+        try {
+            const data = await apiRequest(
+                `${API_URL}/exams/${encodeURIComponent(examId)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            if (editingExamId === examId) {
+                resetExamForm();
+            }
+
+            showMessage(
+                data.message || "Examination deleted successfully!",
+                "success"
+            );
+
+            await loadExams();
+
+        } catch (error) {
+            showMessage(error.message, "danger");
+
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Delete";
+        }
+    }
+
+    // Create a new examination or update an existing one.
     examForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
@@ -229,12 +390,22 @@ document.addEventListener("DOMContentLoaded", function () {
             endTime: new Date(endTime).toISOString()
         };
 
+        const isEditing = Boolean(editingExamId);
+
         submitExamButton.disabled = true;
-        submitExamButton.textContent = "Creating Examination...";
+        cancelEditButton.disabled = true;
+
+        submitExamButton.textContent = isEditing
+            ? "Saving Changes..."
+            : "Creating Examination...";
 
         try {
-            const data = await apiRequest(`${API_URL}/exams`, {
-                method: "POST",
+            const url = isEditing
+                ? `${API_URL}/exams/${encodeURIComponent(editingExamId)}`
+                : `${API_URL}/exams`;
+
+            const data = await apiRequest(url, {
+                method: isEditing ? "PUT" : "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
@@ -242,11 +413,18 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             showMessage(
-                data.message || "Examination created successfully!",
+                data.message || (
+                    isEditing
+                        ? "Examination updated successfully!"
+                        : "Examination created successfully!"
+                ),
                 "success"
             );
 
             examForm.reset();
+            editingExamId = null;
+
+            cancelEditButton.style.display = "none";
 
             const formCollapse = document.getElementById("createExamForm");
             bootstrap.Collapse.getOrCreateInstance(formCollapse).hide();
@@ -257,13 +435,34 @@ document.addEventListener("DOMContentLoaded", function () {
             showMessage(error.message, "danger");
         } finally {
             submitExamButton.disabled = false;
-            submitExamButton.textContent = "Save Examination";
+            cancelEditButton.disabled = false;
+            submitExamButton.textContent = editingExamId
+                ? "Save Changes"
+                : "Save Examination";
         }
     });
 
-    // Publish an examination.
+    // Cancel editing.
+    cancelEditButton.addEventListener("click", function () {
+        resetExamForm();
+        showMessage("Editing cancelled.", "info");
+    });
+
+    // Handle Edit, Publish, and Delete buttons.
     examTableBody.addEventListener("click", async function (event) {
+        const editButton = event.target.closest(".edit-button");
         const publishButton = event.target.closest(".publish-button");
+        const deleteButton = event.target.closest(".delete-button");
+
+        if (deleteButton) {
+            await deleteExam(deleteButton.dataset.id, deleteButton);
+            return;
+        }
+
+        if (editButton) {
+            await editExam(editButton.dataset.id, editButton);
+            return;
+        }
 
         if (!publishButton) {
             return;

@@ -21,25 +21,32 @@
                 </a>
 
                 <div class="nav-actions">
-                    <span>Teacher</span>
-                    <a href="login.html" class="btn-login">Log Out</a>
+                    <span id="teacherName">Teacher</span>
+                    <a href="login.html" class="btn-login" id="logoutButton">Log Out</a>
                 </div>
             </div>
         </nav>
     </header>
 
     <main class="container py-5">
+
         <div class="dashboard-heading">
             <span class="section-label">TEACHER PORTAL</span>
-            <h2>Welcome Back, Teacher</h2>
+            <h2>Welcome Back, <span id="welcomeName">Teacher</span></h2>
             <p>Manage examinations, questions, and student assessments.</p>
         </div>
 
+        <div id="dashboardMessage" class="alert alert-info mb-3">
+            Loading dashboard information...
+        </div>
+
+        <!-- Dashboard Summary -->
         <div class="row g-4 my-3">
+
             <div class="col-md-4">
                 <div class="dashboard-card">
                     <span>Total Examinations</span>
-                    <h3>12</h3>
+                    <h3 id="totalExams">0</h3>
                     <p>Created examinations</p>
                 </div>
             </div>
@@ -47,20 +54,22 @@
             <div class="col-md-4">
                 <div class="dashboard-card">
                     <span>Published Exams</span>
-                    <h3>08</h3>
-                    <p>Currently available exams</p>
+                    <h3 id="publishedExams">0</h3>
+                    <p>Published examinations</p>
                 </div>
             </div>
 
             <div class="col-md-4">
                 <div class="dashboard-card">
-                    <span>Question Bank</span>
-                    <h3>150</h3>
-                    <p>Available questions</p>
+                    <span>Draft Examinations</span>
+                    <h3 id="draftExams">0</h3>
+                    <p>Examinations awaiting publication</p>
                 </div>
             </div>
+
         </div>
 
+        <!-- Examination Management -->
         <section class="dashboard-panel mt-4">
             <div class="panel-heading">
                 <h4>Examination Management</h4>
@@ -76,11 +85,14 @@
             </div>
         </section>
 
+        <!-- Recent Examinations -->
         <section class="dashboard-panel mt-4">
+
             <h4>Recent Examinations</h4>
 
             <div class="table-responsive mt-3">
                 <table class="table align-middle">
+
                     <thead>
                         <tr>
                             <th>Examination</th>
@@ -89,24 +101,23 @@
                             <th>Status</th>
                         </tr>
                     </thead>
-                    <tbody>
+
+                    <tbody id="recentExamsBody">
                         <tr>
-                            <td>Sample Examination</td>
-                            <td>50</td>
-                            <td>60 Minutes</td>
-                            <td><span class="exam-status">Published</span></td>
-                        </tr>
-                        <tr>
-                            <td>Sample Assessment</td>
-                            <td>30</td>
-                            <td>45 Minutes</td>
-                            <td><span class="exam-status">Draft</span></td>
+                            <td colspan="4" class="text-center">
+                                Loading examinations...
+                            </td>
                         </tr>
                     </tbody>
+
                 </table>
             </div>
+
         </section>
+
     </main>
+
+    <script src="../js/teacher-dashboard.js"></script>
 
 </body>
 

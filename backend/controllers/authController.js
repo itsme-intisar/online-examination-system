@@ -1,34 +1,69 @@
 
-const User = require("../models/user");
+const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 
-// Register a new user
+// Register a new student
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, studentId, email, password } = req.body;
 
         // Check required fields
-        if (!name || !email || !password) {
+        if (!name || !studentId || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide name, email, and password.",
+                message: "Please provide name, student ID, email, and password.",
+            });
+        }
+
+        // Clean and normalize input
+        const cleanName = name.trim();
+        const cleanStudentId = studentId.trim().toUpperCase();
+        const cleanEmail = email.trim().toLowerCase();
+
+        // Validate input
+        if (!cleanName || !cleanStudentId || !cleanEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required.",
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters long.",
             });
         }
 
         // Check whether the email already exists
-        const existingUser = await User.findOne({ email });
+        const existingEmail = await User.findOne({
+            email: cleanEmail,
+        });
 
-        if (existingUser) {
+        if (existingEmail) {
             return res.status(409).json({
                 success: false,
                 message: "An account with this email already exists.",
             });
         }
 
+        // Check whether the student ID already exists
+        const existingStudentId = await User.findOne({
+            studentId: cleanStudentId,
+        });
+
+        if (existingStudentId) {
+            return res.status(409).json({
+                success: false,
+                message: "This student ID is already registered.",
+            });
+        }
+
         // Create a new student account
         const user = new User({
-            name,
-            email,
+            name: cleanName,
+            studentId: cleanStudentId,
+            email: cleanEmail,
             password,
             role: "student",
         });
@@ -38,15 +73,29 @@ const registerUser = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: "User registered successfully!",
+            message: "Student account registered successfully!",
             user: {
                 id: user._id,
                 name: user.name,
+                studentId: user.studentId,
                 email: user.email,
                 role: user.role,
             },
         });
     } catch (error) {
+        // Handle duplicate email or student ID errors
+        if (error.code === 11000) {
+            const duplicateField = Object.keys(error.keyPattern || {})[0];
+
+            return res.status(409).json({
+                success: false,
+                message:
+                    duplicateField === "studentId"
+                        ? "This student ID is already registered."
+                        : "An account with this email already exists.",
+            });
+        }
+
         console.error("Registration error:", error);
 
         return res.status(500).json({
@@ -70,7 +119,9 @@ const loginUser = async (req, res) => {
         }
 
         // Find user by email
-        const user = await User.findOne({ email });
+        const user = await User.findOne({
+            email: email.trim().toLowerCase(),
+        });
 
         if (!user) {
             return res.status(401).json({
@@ -117,6 +168,7 @@ const loginUser = async (req, res) => {
             user: {
                 id: user._id,
                 name: user.name,
+                studentId: user.studentId,
                 email: user.email,
                 role: user.role,
             },
@@ -132,4 +184,7 @@ const loginUser = async (req, res) => {
 };
 
 // Export authentication functions
-module.exports = {registerUser, loginUser };
+module.exports = {
+    registerUser,
+    loginUser,
+};

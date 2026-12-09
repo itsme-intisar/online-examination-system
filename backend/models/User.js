@@ -11,6 +11,14 @@ const userSchema = new mongoose.Schema(
             trim: true,
         },
 
+        studentId: {
+            type: String,
+            unique: true,
+            sparse: true,
+            trim: true,
+            uppercase: true,
+        },
+
         email: {
             type: String,
             required: true,
@@ -50,7 +58,7 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
     return await bcrypt.compare(enteredPassword, this.password);
 };
 
-// Create the User Model
-const User = mongoose.model("User", userSchema);
+// Reuse the existing model if it has already been registered
+const User = mongoose.models.User || mongoose.model("User", userSchema);
 
 module.exports = User;

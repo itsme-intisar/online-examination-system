@@ -15,19 +15,13 @@ const createQuestion = async (req, res) => {
             negativeMarks = 0,
         } = req.body;
 
-        // Check required common fields
-        if (
-            !exam ||
-            !questionText ||
-            marks === undefined
-        ) {
+        if (!exam || !questionText || marks === undefined) {
             return res.status(400).json({
                 success: false,
                 message: "Please provide exam, question text, and marks.",
             });
         }
 
-        // Validate question type
         if (!["mcq", "cq"].includes(questionType)) {
             return res.status(400).json({
                 success: false,
@@ -35,21 +29,20 @@ const createQuestion = async (req, res) => {
             });
         }
 
-        // Validate MCQ-specific fields
-        if (questionType === "mcq") {
-            if (
+        if (
+            questionType === "mcq" &&
+            (
                 !Array.isArray(options) ||
                 options.length !== 4 ||
                 !correctAnswer
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "MCQ requires exactly four options and a correct answer.",
-                });
-            }
+            )
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "MCQ requires exactly four options and a correct answer.",
+            });
         }
 
-        // CQ does not support negative marking
         if (questionType === "cq" && Number(negativeMarks) !== 0) {
             return res.status(400).json({
                 success: false,
@@ -57,7 +50,6 @@ const createQuestion = async (req, res) => {
             });
         }
 
-        // Check whether the exam exists
         const existingExam = await Exam.findById(exam);
 
         if (!existingExam) {
@@ -67,7 +59,6 @@ const createQuestion = async (req, res) => {
             });
         }
 
-        // Only Admin or the exam creator can add questions
         if (
             req.user.role !== "admin" &&
             existingExam.createdBy.toString() !== req.user.id
@@ -78,7 +69,6 @@ const createQuestion = async (req, res) => {
             });
         }
 
-        // Prepare question data
         const questionData = {
             exam,
             questionType,
@@ -87,15 +77,12 @@ const createQuestion = async (req, res) => {
             negativeMarks: questionType === "mcq" ? negativeMarks : 0,
         };
 
-        // Add MCQ-specific data
         if (questionType === "mcq") {
             questionData.options = options;
             questionData.correctAnswer = correctAnswer;
         }
 
-        // Create and save question
         const question = new Question(questionData);
-
         await question.save();
 
         res.status(201).json({
@@ -136,7 +123,7 @@ const getQuestionsByExam = async (req, res) => {
             });
         }
 
-        // Students can only view questions from published exams
+        // Students can only access published examinations
         if (
             req.user.role === "student" &&
             exam.status !== "published"
@@ -145,6 +132,25 @@ const getQuestionsByExam = async (req, res) => {
                 success: false,
                 message: "Exam not found.",
             });
+        }
+
+        // Students can only access questions during the scheduled exam
+        if (req.user.role === "student") {
+            const now = new Date();
+
+            if (now < exam.startTime) {
+                return res.status(403).json({
+                    success: false,
+                    message: "This examination has not started yet.",
+                });
+            }
+
+            if (now > exam.endTime) {
+                return res.status(403).json({
+                    success: false,
+                    message: "This examination has already ended.",
+                });
+            }
         }
 
         // Teachers can only view their own exams
@@ -160,7 +166,7 @@ const getQuestionsByExam = async (req, res) => {
 
         let questionQuery = Question.find({ exam: examId });
 
-        // Hide correct answers from students
+        // Never expose correct answers to students
         if (req.user.role === "student") {
             questionQuery = questionQuery.select("-correctAnswer");
         }
@@ -211,7 +217,6 @@ const updateQuestion = async (req, res) => {
             });
         }
 
-        // Only Admin or the exam creator can update questions
         if (
             req.user.role !== "admin" &&
             exam.createdBy.toString() !== req.user.id
@@ -222,7 +227,6 @@ const updateQuestion = async (req, res) => {
             });
         }
 
-        // Update common fields
         const commonFields = ["questionText", "marks"];
 
         commonFields.forEach((field) => {
@@ -231,7 +235,6 @@ const updateQuestion = async (req, res) => {
             }
         });
 
-        // Update MCQ-specific fields
         if (question.questionType === "mcq") {
             const mcqFields = [
                 "options",
@@ -303,7 +306,6 @@ const deleteQuestion = async (req, res) => {
             });
         }
 
-        // Only Admin or the exam creator can delete questions
         if (
             req.user.role !== "admin" &&
             exam.createdBy.toString() !== req.user.id
@@ -336,7 +338,6 @@ const deleteQuestion = async (req, res) => {
     }
 };
 
-// Export controller functions
 module.exports = {
     createQuestion,
     getQuestionsByExam,

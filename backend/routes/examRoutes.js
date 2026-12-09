@@ -2,21 +2,21 @@
 const express = require("express");
 const router = express.Router();
 
-// Import exam controller functions
 const {
     createExam,
     getAllExams,
     getExamById,
+    updateExam,
+    deleteExam,
     publishExam,
 } = require("../controllers/examController");
 
-// Import authentication and authorization middleware
 const {
     protect,
     authorize,
 } = require("../middleware/authMiddleware");
 
-// Create exam (Admin and Teacher only)
+// Create exam
 router.post(
     "/",
     protect,
@@ -24,21 +24,37 @@ router.post(
     createExam
 );
 
-// Get all exams (authenticated users)
+// Get all exams
 router.get(
     "/",
     protect,
     getAllExams
 );
 
-// Get a single exam by ID (authenticated users)
+// Update an existing draft exam
+router.put(
+    "/:id",
+    protect,
+    authorize("admin", "teacher"),
+    updateExam
+);
+
+// Delete a draft exam
+router.delete(
+    "/:id",
+    protect,
+    authorize("admin", "teacher"),
+    deleteExam
+);
+
+// Get a single exam by ID
 router.get(
     "/:id",
     protect,
     getExamById
 );
 
-// Publish exam (Admin and Teacher only)
+// Publish exam
 router.patch(
     "/:id/publish",
     protect,
