@@ -15,6 +15,12 @@ npm-debug.log*
 dist/
 build/
 
+# Uploaded student submissions
+backend/uploads/
+
+# Temporary test download
+downloaded-submission-test.pdf
+
 # Operating system
 .DS_Store
 Thumbs.db

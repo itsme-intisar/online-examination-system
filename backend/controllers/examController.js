@@ -18,8 +18,8 @@ const createExam = async (req, res) => {
         // Check required fields
         if (
             !title ||
-            duration === undefined ||
-            totalMarks === undefined ||
+            !duration ||
+            !totalMarks ||
             passingMarks === undefined ||
             !startTime ||
             !endTime
@@ -43,17 +43,14 @@ const createExam = async (req, res) => {
             createdBy: req.user.id,
         });
 
-        // Save exam to MongoDB
         await exam.save();
 
-        return res.status(201).json({
+        res.status(201).json({
             success: true,
             message: "Exam created successfully!",
             exam,
         });
     } catch (error) {
-        console.error("Create exam error:", error);
-
         if (error.name === "ValidationError" || error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -61,45 +58,147 @@ const createExam = async (req, res) => {
             });
         }
 
-        return res.status(500).json({
+        res.status(500).json({
             success: false,
-            message: "Server error while creating exam.",
+            message: "Failed to create exam.",
+            error: error.message,
         });
     }
 };
 
-// Get all exams
+// Get all exams based on user role
 const getAllExams = async (req, res) => {
     try {
         let filter = {};
 
-        // Students can only see published exams
         if (req.user.role === "student") {
             filter.status = "published";
-        }
-
-        // Teachers can see exams they created
-        else if (req.user.role === "teacher") {
+        } else if (req.user.role === "teacher") {
             filter.createdBy = req.user.id;
         }
-
-        // Admins can see all exams
 
         const exams = await Exam.find(filter)
             .populate("createdBy", "name email")
             .sort({ createdAt: -1 });
 
-        return res.status(200).json({
+        res.status(200).json({
             success: true,
             count: exams.length,
             exams,
         });
     } catch (error) {
-        console.error("Get exams error:", error);
-
-        return res.status(500).json({
+        res.status(500).json({
             success: false,
-            message: "Server error while retrieving exams.",
+            message: "Failed to retrieve exams.",
+            error: error.message,
+        });
+    }
+};
+
+// Get a single exam by ID
+const getExamById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const exam = await Exam.findById(id).populate(
+            "createdBy",
+            "name email"
+        );
+
+        if (!exam) {
+            return res.status(404).json({
+                success: false,
+                message: "Exam not found.",
+            });
+        }
+
+        // Students can only view published exams
+        if (
+            req.user.role === "student" &&
+            exam.status !== "published"
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: "Exam not found.",
+            });
+        }
+
+        // Teachers can only view their own exams
+        if (
+            req.user.role === "teacher" &&
+            exam.createdBy._id.toString() !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not allowed to view this exam.",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            exam,
+        });
+    } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exam ID.",
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to retrieve exam.",
+            error: error.message,
+        });
+    }
+};
+
+// Publish an exam
+const publishExam = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const exam = await Exam.findById(id);
+
+        if (!exam) {
+            return res.status(404).json({
+                success: false,
+                message: "Exam not found.",
+            });
+        }
+
+        // Only Admin or the exam creator can publish
+        if (
+            req.user.role !== "admin" &&
+            exam.createdBy.toString() !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not allowed to publish this exam.",
+            });
+        }
+
+        exam.status = "published";
+        await exam.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Exam published successfully!",
+            exam,
+        });
+    } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid exam ID.",
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to publish exam.",
+            error: error.message,
         });
     }
 };
@@ -108,4 +207,6 @@ const getAllExams = async (req, res) => {
 module.exports = {
     createExam,
     getAllExams,
+    getExamById,
+    publishExam,
 };

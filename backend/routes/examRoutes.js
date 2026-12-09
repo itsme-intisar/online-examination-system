@@ -6,6 +6,8 @@ const router = express.Router();
 const {
     createExam,
     getAllExams,
+    getExamById,
+    publishExam,
 } = require("../controllers/examController");
 
 // Import authentication and authorization middleware
@@ -27,6 +29,21 @@ router.get(
     "/",
     protect,
     getAllExams
+);
+
+// Get a single exam by ID (authenticated users)
+router.get(
+    "/:id",
+    protect,
+    getExamById
+);
+
+// Publish exam (Admin and Teacher only)
+router.patch(
+    "/:id/publish",
+    protect,
+    authorize("admin", "teacher"),
+    publishExam
 );
 
 module.exports = router;
