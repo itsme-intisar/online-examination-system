@@ -9,8 +9,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
+
 <body>
 
+    <!-- HEADER -->
     <header class="main-header">
         <nav class="navbar">
             <div class="container">
@@ -18,121 +20,188 @@
                     <span class="brand-icon">E</span>
                     <span class="brand-name">ExamPortal</span>
                 </a>
-                <a href="student-dashboard.html" class="btn-login">Exit Exam</a>
+
+                <a href="student-dashboard.html" class="btn-login">
+                    Exit Exam
+                </a>
             </div>
         </nav>
     </header>
 
     <main class="container py-5">
 
+        <!-- EXAM HEADER -->
         <div class="exam-topbar">
             <div>
                 <span class="section-label">ONLINE ASSESSMENT</span>
                 <h2>Sample Examination</h2>
-                <p>Answer all questions before submitting.</p>
+                <p>Complete the written and MCQ sections before submitting.</p>
             </div>
 
             <div class="exam-timer">
                 <span>TIME REMAINING</span>
-                <h3>59:45</h3>
+                <h3>60:00</h3>
             </div>
         </div>
 
+        <!-- EXAM INSTRUCTIONS -->
         <div class="exam-instructions">
             <strong>Instructions:</strong>
             <ul>
-                <li>Read each question carefully.</li>
-                <li>Select one answer for each question.</li>
+                <li>Answer all three written questions.</li>
+                <li>Upload a maximum of three files containing your written answers.</li>
+                <li>Select one answer for each MCQ.</li>
                 <li>Your examination will be submitted when the time expires.</li>
             </ul>
         </div>
 
-       
-<!-- EXAM PROGRESS -->
-<div class="exam-progress">
-    <span id="questionCounter">Question 1 of 10</span>
-    <span id="progressPercentage">10% Completed</span>
-</div>
+        <!-- WRITTEN EXAM SECTION -->
+        <div id="writtenExamSection">
 
-<div class="progress mb-4" role="progressbar">
-    <div
-        class="progress-bar"
-        id="examProgressBar"
-        style="width: 10%">
-    </div>
-</div>
+            <div class="question-card written-upload">
 
-<!-- MCQ QUESTION CONTAINER -->
-<section class="question-card" id="questionContainer">
+                <h3>Written Examination</h3>
 
-    <span class="question-number" id="questionNumber">
-        QUESTION 01
-    </span>
+                <p>
+                    Answer all three descriptive questions on paper.
+                    Upload clear photos or a PDF of your answer script.
+                </p>
 
-    <h4 id="questionText">
-        Which of the following is a markup language used to structure web pages?
-    </h4>
+                <!-- QUESTION 1 -->
+                <div class="written-question">
+                    <h4>Question 1</h4>
+                    <p>
+                        Explain the differences between HTML, CSS, and
+                        JavaScript. Discuss the role each plays in web
+                        development.
+                    </p>
+                    <small>Marks: 10</small>
+                </div>
 
-    <div class="answer-options" id="answerOptions">
+                <!-- QUESTION 2 -->
+                <div class="written-question">
+                    <h4>Question 2</h4>
+                    <p>
+                        What is a database management system?
+                        Explain the advantages of using a relational database.
+                    </p>
+                    <small>Marks: 10</small>
+                </div>
 
-        <label class="answer-option">
-            <input type="radio" name="currentQuestion" value="0">
-            <span>Python</span>
-        </label>
+                <!-- QUESTION 3 -->
+                <div class="written-question">
+                    <h4>Question 3</h4>
+                    <p>
+                        Explain the client-server architecture and describe
+                        how a web browser communicates with a web server.
+                    </p>
+                    <small>Marks: 10</small>
+                </div>
 
-        <label class="answer-option">
-            <input type="radio" name="currentQuestion" value="1">
-            <span>HTML</span>
-        </label>
+                <hr>
 
-        <label class="answer-option">
-            <input type="radio" name="currentQuestion" value="2">
-            <span>Java</span>
-        </label>
+                <!-- ANSWER UPLOAD -->
+                <h3>Upload Your Answer Script</h3>
 
-        <label class="answer-option">
-            <input type="radio" name="currentQuestion" value="3">
-            <span>C++</span>
-        </label>
+                <p>
+                    Upload your completed answers as images or PDF files.
+                    You can select files one by one or together.
+                </p>
 
-    </div>
+                <label for="answerFiles" class="form-label">
+                    Select your answer files
+                </label>
 
-</section>
+                <input
+                    type="file"
+                    id="answerFiles"
+                    class="form-control"
+                    accept="image/*,.pdf"
+                    multiple
+                >
 
-<!-- WRITTEN ANSWER UPLOAD -->
-<div class="question-card written-upload">
-    <h3>Written Answer Submission</h3>
-    <p>Upload clear photos or a PDF of your handwritten answers to the broad questions.</p>
+                <div id="fileList" class="mt-3"></div>
 
-    <label for="answerFiles" class="form-label">
-        Select your answer files
-    </label>
+                <small class="text-muted">
+                    Accepted formats: JPG, PNG, and PDF.
+                    Maximum 3 files.
+                </small>
 
-    <input
-        type="file"
-        id="answerFiles"
-        class="form-control"
-        accept="image/*,.pdf"
-        multiple
-    >
-<div id="fileList" class="mt-3"></div>
-    <small class="text-muted">
-        Accepted formats: JPG, PNG, and PDF.
-    </small>
-</div>
+                <button
+                    type="button"
+                    id="continueToMCQ"
+                    class="auth-submit mt-4">
+                    Continue to MCQ Examination →
+                </button>
 
-        <div class="exam-navigation">
-            <button class="btn-secondary-custom" disabled>Previous</button>
-            <button class="btn-primary-custom">Next Question →</button>
+            </div>
+
         </div>
 
-        <div class="submit-exam">
-            <button class="auth-submit">Submit Examination</button>
+        <!-- MCQ EXAM SECTION -->
+        <div id="mcqExamSection" style="display: none;">
+
+            <!-- EXAM PROGRESS -->
+            <div class="exam-progress">
+                <span id="questionCounter">Question 1 of 10</span>
+                <span id="progressPercentage">10% Completed</span>
+            </div>
+
+            <div class="progress mb-4" role="progressbar">
+                <div
+                    class="progress-bar"
+                    id="examProgressBar"
+                    style="width: 10%">
+                </div>
+            </div>
+
+            <!-- MCQ QUESTION -->
+            <section class="question-card" id="questionContainer">
+
+                <span class="question-number" id="questionNumber">
+                    QUESTION 01
+                </span>
+
+                <h4 id="questionText"></h4>
+
+                <div class="answer-options" id="answerOptions"></div>
+
+            </section>
+
+        </div>
+
+        <!-- MCQ NAVIGATION -->
+        <div
+            class="exam-navigation"
+            id="mcqNavigation"
+            style="display: none;">
+
+            <button class="btn-secondary-custom" disabled>
+                Previous
+            </button>
+
+            <button class="btn-primary-custom">
+                Next Question →
+            </button>
+
+        </div>
+
+        <!-- SUBMIT EXAM -->
+        <div
+            class="submit-exam"
+            id="mcqSubmit"
+            style="display: none;">
+
+            <button class="auth-submit">
+                Submit Examination
+            </button>
+
         </div>
 
     </main>
 
-<script src="../js/script.js"></script>
+    <script src="../js/script.js"></script>
 
 </body>
 </html>
+

@@ -1,14 +1,26 @@
 
-
 document.addEventListener("DOMContentLoaded", function () {
 
-   const timer = document.querySelector(".exam-timer h3");
-const submitButton = document.querySelector(".submit-exam button");
+    // ELEMENTS
+    const timer = document.querySelector(".exam-timer h3");
+    const submitButton = document.querySelector(".submit-exam button");
 
-    if (!timer || !submitButton) return;
+    const questionCounter = document.getElementById("questionCounter");
+    const progressPercentage = document.getElementById("progressPercentage");
+    const progressBar = document.getElementById("examProgressBar");
+    const questionNumber = document.getElementById("questionNumber");
+    const questionText = document.getElementById("questionText");
+    const answerOptionsContainer = document.getElementById("answerOptions");
 
-    let timeLeft = 60 * 60;
-    let countdown;
+    const previousButton = document.querySelector(".exam-navigation button:first-child");
+    const nextButton = document.querySelector(".exam-navigation button:last-child");
+
+    const continueButton = document.getElementById("continueToMCQ");
+    const writtenSection = document.getElementById("writtenExamSection");
+    const mcqSection = document.getElementById("mcqExamSection");
+
+    const answerFiles = document.getElementById("answerFiles");
+    const fileList = document.getElementById("fileList");
 
     // SAMPLE COMPUTER SCIENCE QUESTIONS
     const questions = [
@@ -74,31 +86,26 @@ const submitButton = document.querySelector(".submit-exam button");
         }
     ];
 
-    // QUESTION NAVIGATION DATA
+    // EXAM VARIABLES
     let currentQuestionIndex = 0;
     let selectedAnswers = Array(questions.length).fill(null);
+    let uploadedFiles = [];
 
-    const questionCounter = document.getElementById("questionCounter");
-    const progressPercentage = document.getElementById("progressPercentage");
-    const progressBar = document.getElementById("examProgressBar");
-    const questionNumber = document.getElementById("questionNumber");
-    const questionText = document.getElementById("questionText");
-    const answerOptionsContainer = document.getElementById("answerOptions");
-    const previousButton = document.querySelector(".exam-navigation button:first-child");
-    const nextButton = document.querySelector(".exam-navigation button:last-child");
+    let timeLeft = 60 * 60;
+    let countdown;
 
     // DISPLAY CURRENT QUESTION
     function displayQuestion() {
+
         const question = questions[currentQuestionIndex];
 
         questionCounter.textContent =
             `Question ${currentQuestionIndex + 1} of ${questions.length}`;
 
-        const percentage = ((currentQuestionIndex + 1) / questions.length) * 100;
+        const percentage =
+            ((currentQuestionIndex + 1) / questions.length) * 100;
 
-        progressPercentage.textContent =
-            `${percentage}% Completed`;
-
+        progressPercentage.textContent = `${percentage}% Completed`;
         progressBar.style.width = `${percentage}%`;
 
         questionNumber.textContent =
@@ -109,6 +116,7 @@ const submitButton = document.querySelector(".submit-exam button");
         answerOptionsContainer.innerHTML = "";
 
         question.options.forEach(function (option, index) {
+
             const label = document.createElement("label");
             label.className = "answer-option";
 
@@ -116,7 +124,8 @@ const submitButton = document.querySelector(".submit-exam button");
             radio.type = "radio";
             radio.name = "currentQuestion";
             radio.value = index;
-            radio.checked = selectedAnswers[currentQuestionIndex] === index;
+            radio.checked =
+                selectedAnswers[currentQuestionIndex] === index;
 
             const span = document.createElement("span");
             span.textContent = option;
@@ -135,18 +144,25 @@ const submitButton = document.querySelector(".submit-exam button");
 
         nextButton.textContent =
             currentQuestionIndex === questions.length - 1
-                ? "Last Question"
+                ? "End of Questions"
                 : "Next Question →";
+
+        nextButton.disabled =
+            currentQuestionIndex === questions.length - 1;
     }
 
     displayQuestion();
 
     // SAVE SELECTED ANSWER
     answerOptionsContainer.addEventListener("change", function (event) {
-        if (event.target.matches('input[name="currentQuestion"]')) {
-            selectedAnswers[currentQuestionIndex] = Number(event.target.value);
 
-            const labels = answerOptionsContainer.querySelectorAll(".answer-option");
+        if (event.target.matches('input[name="currentQuestion"]')) {
+
+            selectedAnswers[currentQuestionIndex] =
+                Number(event.target.value);
+
+            const labels =
+                answerOptionsContainer.querySelectorAll(".answer-option");
 
             labels.forEach(function (label) {
                 label.classList.remove("selected");
@@ -158,6 +174,7 @@ const submitButton = document.querySelector(".submit-exam button");
 
     // PREVIOUS QUESTION
     previousButton.addEventListener("click", function () {
+
         if (currentQuestionIndex > 0) {
             currentQuestionIndex--;
             displayQuestion();
@@ -166,18 +183,119 @@ const submitButton = document.querySelector(".submit-exam button");
 
     // NEXT QUESTION
     nextButton.addEventListener("click", function () {
+
         if (currentQuestionIndex < questions.length - 1) {
             currentQuestionIndex++;
             displayQuestion();
         }
     });
 
+    // FILE UPLOAD
+    if (answerFiles && fileList) {
+
+        answerFiles.addEventListener("change", function () {
+
+            const newFiles = Array.from(answerFiles.files);
+
+            if (uploadedFiles.length + newFiles.length > 3) {
+                alert("You can upload a maximum of 3 files.");
+            } else {
+                uploadedFiles = uploadedFiles.concat(newFiles);
+            }
+
+            answerFiles.value = "";
+            displayFiles();
+        });
+
+        // DISPLAY SELECTED FILES
+        function displayFiles() {
+
+            fileList.innerHTML = "";
+
+            uploadedFiles.forEach(function (file, index) {
+
+                const fileItem = document.createElement("div");
+                fileItem.style.marginBottom = "15px";
+
+                const fileName = document.createElement("p");
+                fileName.textContent = file.name;
+
+                fileItem.appendChild(fileName);
+
+                // IMAGE PREVIEW
+                if (file.type.startsWith("image/")) {
+
+                    const preview = document.createElement("img");
+
+                    preview.src = URL.createObjectURL(file);
+                    preview.style.maxWidth = "180px";
+                    preview.style.display = "block";
+                    preview.style.marginBottom = "10px";
+                    preview.style.borderRadius = "8px";
+
+                    fileItem.appendChild(preview);
+                }
+
+                // REMOVE FILE
+                const removeButton = document.createElement("button");
+
+                removeButton.textContent = "Remove";
+                removeButton.type = "button";
+                removeButton.className = "btn btn-sm btn-danger";
+
+                removeButton.addEventListener("click", function () {
+
+                    uploadedFiles.splice(index, 1);
+                    displayFiles();
+                });
+
+                fileItem.appendChild(removeButton);
+                fileList.appendChild(fileItem);
+            });
+        }
+    }
+
+    // CONTINUE TO MCQ
+    if (continueButton) {
+
+        continueButton.addEventListener("click", function () {
+
+            if (uploadedFiles.length === 0) {
+                alert("Please upload your written answer script first.");
+                return;
+            }
+
+            writtenSection.style.display = "none";
+            mcqSection.style.display = "block";
+
+            document.getElementById("mcqNavigation").style.display = "flex";
+            document.getElementById("mcqSubmit").style.display = "block";
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        });
+    }
 
     // FINISH EXAM
     function finishExam() {
+
         clearInterval(countdown);
 
-        alert("Your exam has been submitted!");
+        let score = 0;
+
+        questions.forEach(function (question, index) {
+
+            if (selectedAnswers[index] === question.answer) {
+                score++;
+            }
+        });
+
+        alert(
+            "Your examination has been submitted!\n\n" +
+            "Your Score: " + score + " / " + questions.length
+        );
 
         submitButton.disabled = true;
         submitButton.textContent = "Exam Submitted";
@@ -185,6 +303,7 @@ const submitButton = document.querySelector(".submit-exam button");
 
     // COUNTDOWN TIMER
     function updateTimer() {
+
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
 
@@ -203,79 +322,21 @@ const submitButton = document.querySelector(".submit-exam button");
     updateTimer();
     countdown = setInterval(updateTimer, 1000);
 
-
     // EXAM SUBMISSION
     submitButton.addEventListener("click", function () {
 
+        const unanswered = selectedAnswers.filter(function (answer) {
+            return answer === null;
+        }).length;
+
         const confirmed = confirm(
+            "You have " + unanswered + " unanswered question(s).\n\n" +
             "Are you sure you want to submit your exam?"
         );
 
         if (confirmed) {
             finishExam();
         }
-
     });
-
-   
-    // WRITTEN ANSWER FILE UPLOAD
-    const answerFiles = document.getElementById("answerFiles");
-    const fileList = document.getElementById("fileList");
-
-    if (answerFiles && fileList) {
-
-        answerFiles.addEventListener("change", displayFiles);
-
-        function displayFiles() {
-            fileList.innerHTML = "";
-
-            Array.from(answerFiles.files).forEach(function (file, index) {
-
-                const fileItem = document.createElement("div");
-                fileItem.style.marginBottom = "15px";
-
-                const fileName = document.createElement("p");
-                fileName.textContent = file.name;
-
-                const removeButton = document.createElement("button");
-                removeButton.textContent = "Remove";
-                removeButton.type = "button";
-                removeButton.className = "btn btn-sm btn-danger";
-
-                removeButton.addEventListener("click", function () {
-
-                    const dataTransfer = new DataTransfer();
-                    const files = Array.from(answerFiles.files);
-
-                    files.forEach(function (item, i) {
-                        if (i !== index) {
-                            dataTransfer.items.add(item);
-                        }
-                    });
-
-                    answerFiles.files = dataTransfer.files;
-                    displayFiles();
-                });
-
-                fileItem.appendChild(fileName);
-
-                if (file.type.startsWith("image/")) {
-                    const preview = document.createElement("img");
-
-                    preview.src = URL.createObjectURL(file);
-                    preview.style.maxWidth = "180px";
-                    preview.style.display = "block";
-                    preview.style.marginBottom = "10px";
-                    preview.style.borderRadius = "8px";
-
-                    fileItem.appendChild(preview);
-                }
-
-                fileItem.appendChild(removeButton);
-                fileList.appendChild(fileItem);
-
-            });
-        }
-    }
 
 });
