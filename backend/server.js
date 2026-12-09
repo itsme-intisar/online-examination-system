@@ -10,6 +10,12 @@ const examRoutes = require("./routes/examRoutes");
 const questionRoutes = require("./routes/questionRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const teacherSubmissionRoutes = require("./routes/teacherSubmissionRoutes");
+const mcqRoutes = require("./routes/mcqRoutes");
+
+// Import automatic MCQ expiry function
+const {
+    autoSubmitExpiredAttempts,
+} = require("./controllers/mcqController");
 
 const app = express();
 
@@ -24,6 +30,7 @@ app.use("/api/exams", examRoutes);
 app.use("/api/questions", questionRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/teacher-submissions", teacherSubmissionRoutes);
+app.use("/api/mcq", mcqRoutes);
 
 // Test route
 app.get("/", (req, res) => {
@@ -35,6 +42,20 @@ mongoose
     .connect(process.env.MONGODB_URI)
     .then(() => {
         console.log("MongoDB connected successfully!");
+
+        // Check for expired MCQ attempts every 10 seconds
+        setInterval(async () => {
+            try {
+                await autoSubmitExpiredAttempts();
+            } catch (error) {
+                console.error(
+                    "Automatic MCQ submission error:",
+                    error.message
+                );
+            }
+        }, 10000);
+
+        console.log("MCQ automatic expiry checker started.");
 
         app.listen(PORT, () => {
             console.log(`Server is running on http://localhost:${PORT}`);
