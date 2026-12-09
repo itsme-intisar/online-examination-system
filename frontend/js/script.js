@@ -340,3 +340,160 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+// QUESTION BANK FORM
+document.addEventListener("DOMContentLoaded", function () {
+
+    const showFormButton = document.getElementById("showQuestionForm");
+    const questionForm = document.getElementById("questionForm");
+    const cancelButton = document.getElementById("cancelQuestion");
+    const saveButton = document.getElementById("saveQuestion");
+
+    if (showFormButton && questionForm) {
+        showFormButton.addEventListener("click", function () {
+            questionForm.style.display = "block";
+            questionForm.scrollIntoView({ behavior: "smooth" });
+        });
+    }
+
+    if (cancelButton && questionForm) {
+        cancelButton.addEventListener("click", function () {
+            questionForm.style.display = "none";
+        });
+    }
+if (saveButton) {
+    saveButton.addEventListener("click", function () {
+
+        const question = document.getElementById("newQuestion").value.trim();
+        const category = document.getElementById("questionCategory").value.trim();
+        const difficulty = document.getElementById("questionDifficulty").value;
+        const marks = document.getElementById("questionMarks").value;
+
+        if (!question || !category || !difficulty || !marks || Number(marks) < 1) {
+            alert("Please complete all fields correctly.");
+            return;
+        }
+
+        const tableBody = document.querySelector(".table tbody");
+const newRow = document.createElement("tr");
+
+[question, category, difficulty, marks].forEach(function (value) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    newRow.appendChild(cell);
+});
+
+const actionCell = document.createElement("td");
+actionCell.innerHTML = `
+    <button class="btn-secondary-custom" type="button">Edit</button>
+    <button class="btn-danger" type="button">Delete</button>
+`;
+
+newRow.appendChild(actionCell);
+tableBody.appendChild(newRow);
+
+// DELETE QUESTION
+actionCell.querySelector(".btn-danger").addEventListener("click", function () {
+    newRow.remove();
+});
+
+// EDIT QUESTION
+actionCell.querySelector(".btn-secondary-custom").addEventListener("click", function () {
+    document.getElementById("newQuestion").value = question;
+    document.getElementById("questionCategory").value = category;
+    document.getElementById("questionDifficulty").value = difficulty;
+    document.getElementById("questionMarks").value = marks;
+
+    newRow.remove();
+    questionForm.style.display = "block";
+    questionForm.scrollIntoView({ behavior: "smooth" });
+});
+
+document.getElementById("newQuestion").value = "";
+document.getElementById("questionCategory").value = "";
+document.getElementById("questionDifficulty").value = "";
+document.getElementById("questionMarks").value = "";
+
+questionForm.style.display = "none";
+    });
+}
+});
+// EXAM MANAGEMENT FORM
+document.addEventListener("DOMContentLoaded", function () {
+
+    const showExamButton = document.getElementById("showExamForm");
+    const examForm = document.getElementById("examForm");
+    const cancelExamButton = document.getElementById("cancelExam");
+    const saveExamButton = document.getElementById("saveExam");
+
+    if (showExamButton && examForm) {
+        showExamButton.addEventListener("click", function () {
+            examForm.style.display = "block";
+            examForm.scrollIntoView({ behavior: "smooth" });
+        });
+    }
+
+    if (cancelExamButton && examForm) {
+        cancelExamButton.addEventListener("click", function () {
+            examForm.style.display = "none";
+        });
+    }
+if (saveExamButton) {
+    saveExamButton.addEventListener("click", function () {
+
+        const title = document.getElementById("examTitle").value.trim();
+        const description = document.getElementById("examDescription").value.trim();
+        const date = document.getElementById("examDate").value;
+        const duration = document.getElementById("examDuration").value;
+        const marks = document.getElementById("examMarks").value;
+
+        if (!title || !description || !date || !duration || !marks ||
+            Number(duration) < 1 || Number(marks) < 1) {
+            alert("Please complete all fields correctly.");
+            return;
+        }
+
+       const tableBody = document.querySelector(".table tbody");
+const newRow = document.createElement("tr");
+
+const examDate = new Date(date + "T00:00:00");
+const formattedDate = examDate.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+});
+
+const values = [
+    title,
+    formattedDate,
+    duration + " min",
+    marks,
+    "Draft"
+];
+
+values.forEach(function (value, index) {
+    const cell = document.createElement("td");
+
+    if (index === 4) {
+        const status = document.createElement("span");
+        status.className = "result-fail";
+        status.textContent = value;
+        cell.appendChild(status);
+    } else {
+        cell.textContent = value;
+    }
+
+    newRow.appendChild(cell);
+});
+
+tableBody.appendChild(newRow);
+
+document.getElementById("examTitle").value = "";
+document.getElementById("examDescription").value = "";
+document.getElementById("examDate").value = "";
+document.getElementById("examDuration").value = "";
+document.getElementById("examMarks").value = "";
+
+examForm.style.display = "none";
+    });
+}
+});

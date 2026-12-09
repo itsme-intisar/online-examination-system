@@ -1303,3 +1303,44 @@ body:has(.dashboard-heading .section-label) {
     background: #F5F7FA;
     border-radius: 8px;
 }
+
+/* LEADERBOARD */
+.leaderboard-top {
+    background: #F8FAFC;
+}
+
+.leaderboard-top td {
+    padding-top: 18px;
+    padding-bottom: 18px;
+}
+
+.leaderboard-top strong {
+    color: var(--primary);
+}
+/* QUESTION BANK FORM */
+.question-form {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+.question-form h4 {
+    color: var(--primary);
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.question-form textarea,
+.question-form input,
+.question-form select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px;
+}
+
+.question-form button {
+    margin-top: 10px;
+    margin-right: 8px;
+}

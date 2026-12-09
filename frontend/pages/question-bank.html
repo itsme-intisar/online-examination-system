@@ -32,9 +32,39 @@
     <div class="dashboard-panel mt-4">
         <div class="panel-heading">
             <h4>Available Questions</h4>
-            <button class="btn-register" type="button">Add Question</button>
+            <button class="btn-register" type="button" id="showQuestionForm">Add Question</button>
         </div>
+<div id="questionForm" class="question-form" style="display: none;">
+    <h4>Add New Question</h4>
 
+    <div class="mb-3">
+        <label class="form-label">Question</label>
+        <textarea class="form-control" id="newQuestion" rows="3" placeholder="Enter your question"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Category</label>
+        <input type="text" class="form-control" id="questionCategory" placeholder="e.g. Computer Science">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Difficulty</label>
+        <select class="form-select" id="questionDifficulty">
+            <option value="">Select difficulty</option>
+            <option>Easy</option>
+            <option>Medium</option>
+            <option>Hard</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Marks</label>
+        <input type="number" class="form-control" id="questionMarks" min="1" placeholder="Enter marks">
+    </div>
+
+    <button type="button" class="btn-register" id="saveQuestion">Save Question</button>
+    <button type="button" class="btn-secondary-custom" id="cancelQuestion">Cancel</button>
+</div>
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead>
@@ -43,32 +73,45 @@
                         <th>Category</th>
                         <th>Difficulty</th>
                         <th>Marks</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>What is an algorithm?</td>
-                        <td>Computer Science</td>
-                        <td>Easy</td>
-                        <td>2</td>
-                    </tr>
-                    <tr>
-                        <td>Explain database normalization.</td>
-                        <td>DBMS</td>
-                        <td>Medium</td>
-                        <td>5</td>
-                    </tr>
-                    <tr>
-                        <td>What is polymorphism?</td>
-                        <td>Programming</td>
-                        <td>Hard</td>
-                        <td>5</td>
-                    </tr>
+                  <tr>
+    <td>What is an algorithm?</td>
+    <td>Computer Science</td>
+    <td>Easy</td>
+    <td>2</td>
+    <td>
+        <button class="btn-secondary-custom" type="button">Edit</button>
+        <button class="btn-danger" type="button">Delete</button>
+    </td>
+</tr>
+                   <tr>
+    <td>Explain database normalization.</td>
+    <td>DBMS</td>
+    <td>Medium</td>
+    <td>5</td>
+    <td>
+        <button class="btn-secondary-custom" type="button">Edit</button>
+        <button class="btn-danger" type="button">Delete</button>
+    </td>
+</tr>
+                   <tr>
+    <td>What is polymorphism?</td>
+    <td>Programming</td>
+    <td>Hard</td>
+    <td>5</td>
+    <td>
+        <button class="btn-secondary-custom" type="button">Edit</button>
+        <button class="btn-danger" type="button">Delete</button>
+    </td>
+</tr>
                 </tbody>
             </table>
         </div>
     </div>
 </main>
-
+<script src="../js/script.js"></script>
 </body>
 </html>

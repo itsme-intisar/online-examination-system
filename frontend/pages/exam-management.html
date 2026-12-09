@@ -32,9 +32,39 @@
     <div class="dashboard-panel mt-4">
         <div class="panel-heading">
             <h4>All Examinations</h4>
-            <button class="btn-register" type="button">Create Exam</button>
+            <button class="btn-register" type="button" id="showExamForm">Create Exam</button>
         </div>
+<div id="examForm" class="question-form" style="display: none;">
+    <h4>Create New Examination</h4>
 
+    <div class="mb-3">
+        <label class="form-label">Exam Title</label>
+        <input type="text" class="form-control" id="examTitle" placeholder="Enter exam title">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="examDescription" rows="3" placeholder="Enter exam instructions"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Exam Date</label>
+        <input type="date" class="form-control" id="examDate">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Duration (minutes)</label>
+        <input type="number" class="form-control" id="examDuration" min="1" placeholder="e.g. 60">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Total Marks</label>
+        <input type="number" class="form-control" id="examMarks" min="1" placeholder="e.g. 100">
+    </div>
+
+    <button type="button" class="btn-register" id="saveExam">Save Exam</button>
+    <button type="button" class="btn-secondary-custom" id="cancelExam">Cancel</button>
+</div>
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead>
@@ -73,6 +103,6 @@
         </div>
     </div>
 </main>
-
+<script src="../js/script.js"></script>
 </body>
 </html>
