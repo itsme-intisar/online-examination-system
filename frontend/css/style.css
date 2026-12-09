@@ -1198,3 +1198,46 @@ body:has(.dashboard-heading .section-label) {
         font-size: 17px;
     }
 }
+
+/* SELECTED EXAM ANSWER */
+.answer-option.selected {
+    border: 2px solid var(--primary);
+    background: #EAF1F6;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* WRITTEN ANSWER UPLOAD */
+.written-upload {
+    margin-top: 25px;
+    padding: 25px;
+}
+
+.written-upload h3 {
+    color: var(--primary);
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.written-upload p {
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+
+.written-upload input[type="file"] {
+    padding: 12px;
+    border: 1px dashed var(--primary);
+    background: #F8FAFC;
+    border-radius: 8px;
+}
+
+/* UPLOADED ANSWER FILE LIST */
+#fileList {
+    white-space: pre-line;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 2;
+    padding: 12px;
+    background: #F5F7FA;
+    border-radius: 8px;
+}

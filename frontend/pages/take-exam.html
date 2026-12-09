@@ -84,6 +84,28 @@
             </div>
         </section>
 
+<!-- WRITTEN ANSWER UPLOAD -->
+<div class="question-card written-upload">
+    <h3>Written Answer Submission</h3>
+    <p>Upload clear photos or a PDF of your handwritten answers to the broad questions.</p>
+
+    <label for="answerFiles" class="form-label">
+        Select your answer files
+    </label>
+
+    <input
+        type="file"
+        id="answerFiles"
+        class="form-control"
+        accept="image/*,.pdf"
+        multiple
+    >
+<div id="fileList" class="mt-3"></div>
+    <small class="text-muted">
+        Accepted formats: JPG, PNG, and PDF.
+    </small>
+</div>
+
         <div class="exam-navigation">
             <button class="btn-secondary-custom" disabled>Previous</button>
             <button class="btn-primary-custom">Next Question →</button>
@@ -94,6 +116,8 @@
         </div>
 
     </main>
+
+<script src="../js/script.js"></script>
 
 </body>
 </html>
