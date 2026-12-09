@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,8 +23,10 @@
                 </a>
 
                 <div class="nav-actions">
-                    <span>Student</span>
-                    <a href="login.html" class="btn-login">Log Out</a>
+                    <span id="studentNavName">Student</span>
+                    <a href="login.html" class="btn-login" id="logoutButton">
+                        Log Out
+                    </a>
                 </div>
 
             </div>
@@ -38,45 +40,48 @@
         <div class="dashboard-heading">
             <div>
                 <span class="section-label">STUDENT PORTAL</span>
-                <h2>Welcome Back, Student</h2>
+                <h2>Welcome Back, <span id="studentName">Student</span></h2>
                 <p>Here's an overview of your examination activities.</p>
             </div>
         </div>
+
+        <!-- DASHBOARD MESSAGE -->
+        <div id="dashboardMessage" class="mb-3"></div>
 
         <!-- OVERVIEW CARDS -->
         <div class="row g-4 my-3">
 
             <div class="col-md-4">
                 <div class="dashboard-card">
-                    <span>Total Examinations</span>
-                    <h3>08</h3>
-                    <p>Your examination record</p>
+                    <span>Published Examinations</span>
+                    <h3 id="totalExams">0</h3>
+                    <p>Available examinations</p>
                 </div>
             </div>
 
             <div class="col-md-4">
                 <div class="dashboard-card">
                     <span>Upcoming Exams</span>
-                    <h3>03</h3>
+                    <h3 id="upcomingExams">0</h3>
                     <p>Scheduled examinations</p>
                 </div>
             </div>
 
             <div class="col-md-4">
                 <div class="dashboard-card">
-                    <span>Completed Exams</span>
-                    <h3>05</h3>
-                    <p>Finished examinations</p>
+                    <span>Past Exams</span>
+                    <h3 id="pastExams">0</h3>
+                    <p>Examinations whose deadlines have passed</p>
                 </div>
             </div>
 
         </div>
 
-        <!-- UPCOMING EXAMINATIONS -->
+        <!-- EXAMINATIONS -->
         <section class="dashboard-panel mt-4">
 
             <div class="panel-heading">
-                <h4>Upcoming Examinations</h4>
+                <h4>Published Examinations</h4>
                 <a href="exam-history.html">View History</a>
             </div>
 
@@ -87,42 +92,18 @@
                     <thead>
                         <tr>
                             <th>Examination</th>
-                            <th>Date</th>
+                            <th>Start Date</th>
                             <th>Duration</th>
                             <th>Status</th>
                             <th>Action</th>
                         </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody id="examTableBody">
 
                         <tr>
-                            <td>Sample Examination</td>
-                            <td>To be announced</td>
-                            <td>60 Minutes</td>
-                            <td>
-                                <span class="exam-status">Upcoming</span>
-                            </td>
-                            <td>
-                                <a href="take-exam.html"
-                                   class="btn-primary-custom">
-                                    Take Exam
-                                </a>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Sample Assessment</td>
-                            <td>To be announced</td>
-                            <td>45 Minutes</td>
-                            <td>
-                                <span class="exam-status">Upcoming</span>
-                            </td>
-                            <td>
-                                <a href="take-exam.html"
-                                   class="btn-primary-custom">
-                                    Take Exam
-                                </a>
+                            <td colspan="5" class="text-center">
+                                Loading examinations...
                             </td>
                         </tr>
 
@@ -155,6 +136,8 @@
 
     </main>
 
-</body>
-</html>
+    <script src="../js/student-dashboard.js"></script>
 
+</body>
+
+</html>

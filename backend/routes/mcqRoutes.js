@@ -7,12 +7,21 @@ const {
     saveMCQAnswers,
     submitMCQExam,
     getMCQResult,
+    getStudentMCQHistory,
 } = require("../controllers/mcqController");
 
 const {
     protect,
     authorize,
 } = require("../middleware/authMiddleware");
+
+// Get the logged-in student's MCQ examination history
+router.get(
+    "/attempts/history",
+    protect,
+    authorize("student"),
+    getStudentMCQHistory
+);
 
 // Start an MCQ examination
 router.post(

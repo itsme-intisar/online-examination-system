@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const MCQAttempt = require("../models/MCQAttempt");
+const Submission = require("../models/Submission");
 
 // Evaluate an attempt using its saved question snapshots
 const finalizeMCQAttempt = async (attempt, forceAutoSubmit = false) => {
@@ -387,7 +388,6 @@ const getMCQResult = async (req, res) => {
             });
         }
 
-        // Finalize an expired attempt if it has not yet been processed
         if (
             attempt.status === "in-progress" &&
             new Date() >= attempt.expiresAt
@@ -426,10 +426,266 @@ const getMCQResult = async (req, res) => {
     }
 };
 
+// Get combined MCQ and CQ history for the logged-in student
+const getStudentMCQHistory = async (req, res) => {
+    try {
+        const studentId = req.user.id;
+
+        // Retrieve this student's MCQ attempts and CQ submissions
+        const attempts = await MCQAttempt.find({
+            student: studentId,
+        })
+            .populate("exam", "title totalMarks passingMarks")
+            .sort({ submittedAt: -1, startedAt: -1 });
+
+        const submissions = await Submission.find({
+            student: studentId,
+        })
+            .populate("exam", "title totalMarks passingMarks")
+            .sort({ submittedAt: -1 });
+
+        // Combine records by examination
+        const recordsByExam = new Map();
+
+        const getRecord = (exam) => {
+            if (!exam) {
+                return null;
+            }
+
+            const examId = exam._id.toString();
+
+            if (!recordsByExam.has(examId)) {
+                recordsByExam.set(examId, {
+                    examId,
+                    exam,
+                    attempt: null,
+                    submission: null,
+                });
+            }
+
+            return recordsByExam.get(examId);
+        };
+
+        attempts.forEach((attempt) => {
+            const record = getRecord(attempt.exam);
+
+            if (record) {
+                record.attempt = attempt;
+            }
+        });
+
+        submissions.forEach((submission) => {
+            const record = getRecord(submission.exam);
+
+            if (record) {
+                record.submission = submission;
+            }
+        });
+
+        if (recordsByExam.size === 0) {
+            return res.status(200).json({
+                success: true,
+                count: 0,
+                history: [],
+            });
+        }
+
+        // Retrieve question mark totals for all relevant examinations
+        const examIds = Array.from(recordsByExam.keys());
+
+        const questions = await Question.find({
+            exam: { $in: examIds },
+        }).select("exam questionType marks");
+
+        const questionTotals = new Map();
+
+        questions.forEach((question) => {
+            const examId = question.exam.toString();
+
+            if (!questionTotals.has(examId)) {
+                questionTotals.set(examId, {
+                    mcqMarks: 0,
+                    cqMarks: 0,
+                    mcqCount: 0,
+                    cqCount: 0,
+                });
+            }
+
+            const totals = questionTotals.get(examId);
+
+            if (question.questionType === "mcq") {
+                totals.mcqMarks += question.marks;
+                totals.mcqCount++;
+            } else if (question.questionType === "cq") {
+                totals.cqMarks += question.marks;
+                totals.cqCount++;
+            }
+        });
+
+        const history = Array.from(recordsByExam.values()).map((record) => {
+            const { exam, attempt, submission, examId } = record;
+
+            const totals = questionTotals.get(examId) || {
+                mcqMarks: 0,
+                cqMarks: 0,
+                mcqCount: 0,
+                cqCount: 0,
+            };
+
+            const mcqRequired = totals.mcqCount > 0;
+            const cqRequired = totals.cqCount > 0;
+
+            const mcqCompleted =
+                !mcqRequired ||
+                (
+                    attempt &&
+                    ["submitted", "auto-submitted"].includes(attempt.status)
+                );
+
+            const cqCompleted =
+                !cqRequired ||
+                (submission && submission.status === "graded");
+
+            const mcqMarksObtained =
+                attempt &&
+                    ["submitted", "auto-submitted"].includes(attempt.status)
+                    ? attempt.marksObtained
+                    : null;
+
+            const cqMarksObtained =
+                submission && submission.status === "graded"
+                    ? submission.marksAwarded
+                    : null;
+
+            const allComponentsCompleted =
+                mcqCompleted && cqCompleted;
+
+            const totalMarksObtained = allComponentsCompleted
+                ? Number(
+                    (
+                        (mcqMarksObtained ?? 0) +
+                        (cqMarksObtained ?? 0)
+                    ).toFixed(2)
+                )
+                : null;
+
+            let mcqStatus = "not-required";
+
+            if (mcqRequired) {
+                if (!attempt) {
+                    mcqStatus = "not-started";
+                } else if (attempt.status === "in-progress") {
+                    mcqStatus = "in-progress";
+                } else {
+                    mcqStatus = "completed";
+                }
+            }
+
+            let cqStatus = "not-required";
+
+            if (cqRequired) {
+                if (!submission) {
+                    cqStatus = "not-submitted";
+                } else if (submission.status === "submitted") {
+                    cqStatus = "awaiting-grading";
+                } else {
+                    cqStatus = "graded";
+                }
+            }
+
+            let resultStatus = "pending";
+
+            if (allComponentsCompleted) {
+                resultStatus =
+                    totalMarksObtained >= exam.passingMarks
+                        ? "passed"
+                        : "failed";
+            }
+
+            const activityDates = [
+                attempt?.startedAt,
+                attempt?.submittedAt,
+                submission?.submittedAt,
+                submission?.gradedAt,
+            ]
+                .filter(Boolean)
+                .map((date) => new Date(date));
+
+            const lastActivityAt =
+                activityDates.length > 0
+                    ? new Date(
+                        Math.max(...activityDates.map((date) => date.getTime()))
+                    )
+                    : null;
+
+            return {
+                examId: exam._id,
+                exam: exam.title,
+                totalPossibleMarks: exam.totalMarks,
+                passingMarks: exam.passingMarks,
+
+                mcqMarksObtained,
+                mcqTotalPossibleMarks:
+                    attempt
+                        ? attempt.answers.reduce(
+                            (total, answer) =>
+                                total + (answer.questionSnapshot?.marks || 0),
+                            0
+                        )
+                        : totals.mcqMarks,
+
+                cqMarksObtained,
+                cqTotalPossibleMarks: totals.cqMarks,
+
+                totalMarksObtained,
+                percentage:
+                    allComponentsCompleted && exam.totalMarks > 0
+                        ? Number(
+                            (
+                                (totalMarksObtained / exam.totalMarks) * 100
+                            ).toFixed(2)
+                        )
+                        : null,
+
+                mcqStatus,
+                cqStatus,
+                status: resultStatus,
+
+                mcqSubmittedAt: attempt?.submittedAt || null,
+                cqSubmittedAt: submission?.submittedAt || null,
+                cqGradedAt: submission?.gradedAt || null,
+                lastActivityAt,
+            };
+        });
+
+        history.sort((a, b) => {
+            return (
+                new Date(b.lastActivityAt || 0) -
+                new Date(a.lastActivityAt || 0)
+            );
+        });
+
+        return res.status(200).json({
+            success: true,
+            count: history.length,
+            history,
+        });
+    } catch (error) {
+        console.error("Get combined student history error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve examination history.",
+        });
+    }
+};
+
+// Export controller functions
 module.exports = {
     startMCQExam,
     saveMCQAnswers,
     submitMCQExam,
     getMCQResult,
+    getStudentMCQHistory,
     autoSubmitExpiredAttempts,
 };

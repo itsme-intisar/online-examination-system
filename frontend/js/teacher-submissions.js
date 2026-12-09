@@ -1,0 +1,377 @@
+
+const API_URL = "http://localhost:5000/api";
+
+document.addEventListener("DOMContentLoaded", function () {
+    const examSelect = document.getElementById("examSelect");
+    const submissionsBody = document.getElementById("submissionsBody");
+    const submissionCount = document.getElementById("submissionCount");
+    const pageMessage = document.getElementById("pageMessage");
+    const logoutButton = document.getElementById("logoutButton");
+
+    // Find the saved login information.
+    const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+    const savedUser =
+        localStorage.getItem("user") ||
+        sessionStorage.getItem("user");
+
+    // Check authentication.
+    if (!token || !savedUser) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    let user;
+
+    try {
+        user = JSON.parse(savedUser);
+    } catch (error) {
+        logout();
+        return;
+    }
+
+    // Only teachers and admins can access this page.
+    if (!["teacher", "admin"].includes(user.role)) {
+        window.location.href =
+            user.role === "student"
+                ? "student-dashboard.html"
+                : "login.html";
+        return;
+    }
+
+    // Logout.
+    function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+
+        window.location.href = "login.html";
+    }
+
+    logoutButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        logout();
+    });
+
+    // Display a message.
+    function showMessage(message, type = "info") {
+        pageMessage.textContent = message;
+        pageMessage.className = `alert alert-${type} mb-3`;
+    }
+
+    // Escape text before inserting it into HTML.
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (character) {
+            const characters = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            };
+
+            return characters[character];
+        });
+    }
+
+    // Make authenticated API requests.
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                ...options.headers,
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || "Something went wrong.");
+        }
+
+        return data;
+    }
+
+    // Load examinations belonging to this teacher.
+    async function loadExams() {
+        try {
+            const data = await apiRequest(`${API_URL}/exams`);
+
+            examSelect.innerHTML =
+                '<option value="">-- Select an examination --</option>';
+
+            if (!data.exams || data.exams.length === 0) {
+                examSelect.innerHTML =
+                    '<option value="">No examinations found</option>';
+
+                showMessage("You have not created any examinations yet.", "info");
+                return;
+            }
+
+            data.exams.forEach(function (exam) {
+                const option = document.createElement("option");
+
+                option.value = exam._id;
+                option.textContent = exam.title;
+
+                examSelect.appendChild(option);
+            });
+
+        } catch (error) {
+            examSelect.innerHTML =
+                '<option value="">Failed to load examinations</option>';
+
+            showMessage(error.message, "danger");
+        }
+    }
+
+    // Format a date for display.
+    function formatDate(dateValue) {
+        if (!dateValue) {
+            return "Not available";
+        }
+
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Not available";
+        }
+
+        return date.toLocaleString();
+    }
+
+    // Load submissions for the selected examination.
+    async function loadSubmissions(examId) {
+        if (!examId) {
+            submissionsBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center">
+                        Select an examination to view submissions.
+                    </td>
+                </tr>
+            `;
+
+            submissionCount.textContent = "0 submissions";
+            return;
+        }
+
+        submissionsBody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center">
+                    Loading submissions...
+                </td>
+            </tr>
+        `;
+
+        try {
+            const data = await apiRequest(
+                `${API_URL}/teacher-submissions/exam/${encodeURIComponent(examId)}`
+            );
+
+            submissionCount.textContent =
+                `${data.count} submission${data.count === 1 ? "" : "s"}`;
+
+            if (!data.submissions || data.submissions.length === 0) {
+                submissionsBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center">
+                            No students have submitted their CQ answers yet.
+                        </td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            submissionsBody.innerHTML = data.submissions.map(function (submission) {
+                const studentName =
+                    submission.student?.name || "Unknown student";
+
+                const studentEmail =
+                    submission.student?.email || "No email";
+
+                const status = submission.status || "submitted";
+                const marks = submission.marksAwarded ?? "Not graded";
+
+                const statusClass =
+                    status === "graded" ? "success" : "warning";
+
+                return `
+                    <tr>
+                        <td>
+                            <strong>${escapeHTML(studentName)}</strong>
+                            <br>
+                            <small>${escapeHTML(studentEmail)}</small>
+                        </td>
+
+                        <td>
+                            ${escapeHTML(submission.originalFileName || "Answer PDF")}
+                        </td>
+
+                        <td>
+                            ${escapeHTML(formatDate(submission.submittedAt))}
+                        </td>
+
+                        <td>
+                            <span class="badge bg-${statusClass}">
+                                ${escapeHTML(status)}
+                            </span>
+                        </td>
+
+                        <td>
+                            ${escapeHTML(marks)}
+                        </td>
+
+                        <td>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-primary mb-2 download-button"
+                                data-id="${escapeHTML(submission._id)}">
+                                Download PDF
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-success mb-2 grade-button"
+                                data-id="${escapeHTML(submission._id)}"
+                                data-name="${escapeHTML(studentName)}"
+                                data-marks="${escapeHTML(submission.marksAwarded ?? "")}"
+                                data-feedback="${escapeHTML(submission.feedback ?? "")}">
+                                ${status === "graded" ? "Edit Grade" : "Grade"}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+        } catch (error) {
+            submissionsBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center text-danger">
+                        ${escapeHTML(error.message)}
+                    </td>
+                </tr>
+            `;
+
+            showMessage(error.message, "danger");
+        }
+    }
+
+    // Download a student's PDF using the authenticated request.
+    async function downloadPDF(submissionId) {
+        try {
+            const response = await fetch(
+                `${API_URL}/teacher-submissions/${encodeURIComponent(submissionId)}/download`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.message || "PDF download failed.");
+            }
+
+            const blob = await response.blob();
+            const objectURL = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = objectURL;
+            link.download = "CQ-Submission.pdf";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            URL.revokeObjectURL(objectURL);
+
+        } catch (error) {
+            showMessage(error.message, "danger");
+        }
+    }
+
+    // Ask for marks and feedback, then submit the grade.
+    async function gradeSubmission(submissionId, studentName, existingMarks, existingFeedback) {
+        const marksInput = prompt(
+            `Enter marks awarded to ${studentName}:`,
+            existingMarks
+        );
+
+        if (marksInput === null) {
+            return;
+        }
+
+        if (marksInput.trim() === "" || !Number.isFinite(Number(marksInput))) {
+            showMessage("Please enter a valid numeric mark.", "danger");
+            return;
+        }
+
+        const feedback = prompt(
+            `Enter feedback for ${studentName}:`,
+            existingFeedback
+        );
+
+        if (feedback === null) {
+            return;
+        }
+
+        try {
+            await apiRequest(
+                `${API_URL}/teacher-submissions/${encodeURIComponent(submissionId)}/grade`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        marksAwarded: Number(marksInput),
+                        feedback: feedback
+                    })
+                }
+            );
+
+            showMessage("Submission graded successfully!", "success");
+
+            await loadSubmissions(examSelect.value);
+
+        } catch (error) {
+            showMessage(error.message, "danger");
+        }
+    }
+
+    // Handle download and grading button clicks.
+    submissionsBody.addEventListener("click", function (event) {
+        const downloadButton = event.target.closest(".download-button");
+        const gradeButton = event.target.closest(".grade-button");
+
+        if (downloadButton) {
+            downloadPDF(downloadButton.dataset.id);
+        }
+
+        if (gradeButton) {
+            gradeSubmission(
+                gradeButton.dataset.id,
+                gradeButton.dataset.name,
+                gradeButton.dataset.marks,
+                gradeButton.dataset.feedback
+            );
+        }
+    });
+
+    // Load submissions whenever the selected exam changes.
+    examSelect.addEventListener("change", function () {
+        pageMessage.textContent = "";
+        pageMessage.className = "mb-3";
+
+        loadSubmissions(examSelect.value);
+    });
+
+    // Initial page load.
+    loadExams();
+});
