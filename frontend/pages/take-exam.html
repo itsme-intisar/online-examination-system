@@ -47,42 +47,57 @@
             </ul>
         </div>
 
-        <div class="exam-progress">
-            <span>Question 1 of 10</span>
-            <span>10% Completed</span>
-        </div>
+       
+<!-- EXAM PROGRESS -->
+<div class="exam-progress">
+    <span id="questionCounter">Question 1 of 10</span>
+    <span id="progressPercentage">10% Completed</span>
+</div>
 
-        <div class="progress mb-4" role="progressbar">
-            <div class="progress-bar" style="width: 10%"></div>
-        </div>
+<div class="progress mb-4" role="progressbar">
+    <div
+        class="progress-bar"
+        id="examProgressBar"
+        style="width: 10%">
+    </div>
+</div>
 
-        <section class="question-card">
-            <span class="question-number">QUESTION 01</span>
+<!-- MCQ QUESTION CONTAINER -->
+<section class="question-card" id="questionContainer">
 
-            <h4>Which of the following is a markup language used to structure web pages?</h4>
+    <span class="question-number" id="questionNumber">
+        QUESTION 01
+    </span>
 
-            <div class="answer-options">
-                <label class="answer-option">
-                    <input type="radio" name="question1">
-                    <span>Python</span>
-                </label>
+    <h4 id="questionText">
+        Which of the following is a markup language used to structure web pages?
+    </h4>
 
-                <label class="answer-option">
-                    <input type="radio" name="question1">
-                    <span>HTML</span>
-                </label>
+    <div class="answer-options" id="answerOptions">
 
-                <label class="answer-option">
-                    <input type="radio" name="question1">
-                    <span>Java</span>
-                </label>
+        <label class="answer-option">
+            <input type="radio" name="currentQuestion" value="0">
+            <span>Python</span>
+        </label>
 
-                <label class="answer-option">
-                    <input type="radio" name="question1">
-                    <span>C++</span>
-                </label>
-            </div>
-        </section>
+        <label class="answer-option">
+            <input type="radio" name="currentQuestion" value="1">
+            <span>HTML</span>
+        </label>
+
+        <label class="answer-option">
+            <input type="radio" name="currentQuestion" value="2">
+            <span>Java</span>
+        </label>
+
+        <label class="answer-option">
+            <input type="radio" name="currentQuestion" value="3">
+            <span>C++</span>
+        </label>
+
+    </div>
+
+</section>
 
 <!-- WRITTEN ANSWER UPLOAD -->
 <div class="question-card written-upload">

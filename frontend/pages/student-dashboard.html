@@ -9,11 +9,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
+
 <body>
 
+    <!-- NAVIGATION BAR -->
     <header class="main-header">
         <nav class="navbar">
             <div class="container">
+
                 <a href="../index.html" class="navbar-brand">
                     <span class="brand-icon">E</span>
                     <span class="brand-name">ExamPortal</span>
@@ -23,11 +26,15 @@
                     <span>Student</span>
                     <a href="login.html" class="btn-login">Log Out</a>
                 </div>
+
             </div>
         </nav>
     </header>
 
+    <!-- DASHBOARD CONTENT -->
     <main class="container py-5">
+
+        <!-- PAGE HEADING -->
         <div class="dashboard-heading">
             <div>
                 <span class="section-label">STUDENT PORTAL</span>
@@ -36,7 +43,9 @@
             </div>
         </div>
 
+        <!-- OVERVIEW CARDS -->
         <div class="row g-4 my-3">
+
             <div class="col-md-4">
                 <div class="dashboard-card">
                     <span>Total Examinations</span>
@@ -60,51 +69,92 @@
                     <p>Finished examinations</p>
                 </div>
             </div>
+
         </div>
 
+        <!-- UPCOMING EXAMINATIONS -->
         <section class="dashboard-panel mt-4">
+
             <div class="panel-heading">
                 <h4>Upcoming Examinations</h4>
                 <a href="exam-history.html">View History</a>
             </div>
 
             <div class="table-responsive">
+
                 <table class="table align-middle">
+
                     <thead>
                         <tr>
                             <th>Examination</th>
                             <th>Date</th>
                             <th>Duration</th>
                             <th>Status</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         <tr>
                             <td>Sample Examination</td>
                             <td>To be announced</td>
                             <td>60 Minutes</td>
-                            <td><span class="exam-status">Upcoming</span></td>
+                            <td>
+                                <span class="exam-status">Upcoming</span>
+                            </td>
+                            <td>
+                                <a href="take-exam.html"
+                                   class="btn-primary-custom">
+                                    Take Exam
+                                </a>
+                            </td>
                         </tr>
+
                         <tr>
                             <td>Sample Assessment</td>
                             <td>To be announced</td>
                             <td>45 Minutes</td>
-                            <td><span class="exam-status">Upcoming</span></td>
+                            <td>
+                                <span class="exam-status">Upcoming</span>
+                            </td>
+                            <td>
+                                <a href="take-exam.html"
+                                   class="btn-primary-custom">
+                                    Take Exam
+                                </a>
+                            </td>
                         </tr>
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </section>
 
+        <!-- QUICK ACCESS -->
         <section class="dashboard-panel mt-4">
+
             <h4>Quick Access</h4>
+
             <div class="quick-links">
+
+                <a href="take-exam.html">Take Examination</a>
+
                 <a href="results.html">View Results</a>
+
                 <a href="exam-history.html">Exam History</a>
+
                 <a href="leaderboard.html">Leaderboard</a>
+
             </div>
+
         </section>
+
     </main>
 
 </body>
 </html>
+
