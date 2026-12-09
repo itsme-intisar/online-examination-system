@@ -6,8 +6,9 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 
-// Import authentication routes
+// Import authentication and exam routes
 const authRoutes = require("./routes/authRoutes");
+const examRoutes = require("./routes/examRoutes");
 
 // Create Express application
 const app = express();
@@ -18,8 +19,9 @@ const PORT = process.env.PORT || 5000;
 // Middleware to parse incoming JSON requests
 app.use(express.json());
 
-// Register authentication routes
+// Register API routes
 app.use("/api/auth", authRoutes);
+app.use("/api/exams", examRoutes);
 
 // Test route
 app.get("/", (req, res) => {
@@ -32,7 +34,7 @@ mongoose
     .then(() => {
         console.log("MongoDB connected successfully!");
 
-        // Start the server after database connection
+        // Start server after database connection
         app.listen(PORT, () => {
             console.log(`Server is running on http://localhost:${PORT}`);
         });
@@ -40,7 +42,6 @@ mongoose
     .catch((error) => {
         console.error("MongoDB connection failed:");
 
-        // Display the error reported by each Atlas server
         if (error.reason?.servers) {
             for (const [address, server] of error.reason.servers) {
                 console.log(`\nServer: ${address}`);
