@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const leaderboardBody = document.getElementById("leaderboardBody");
     const leaderboardMessage = document.getElementById("leaderboardMessage");
     const logoutButton = document.getElementById("logoutButton");
+    const dashboardLink = document.getElementById("dashboardLink");
 
     const API_URL = "http://localhost:5000/api/leaderboard";
 
@@ -14,16 +15,20 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.getItem("user") ||
         sessionStorage.getItem("user");
 
-    // Check authentication
     if (!token || !savedUser) {
         window.location.href = "login.html";
         return;
     }
 
-    try {
-        const user = JSON.parse(savedUser);
+    let user;
 
-        if (!user || user.role !== "student") {
+    try {
+        user = JSON.parse(savedUser);
+
+        if (
+            !user ||
+            !["student", "teacher", "admin"].includes(user.role)
+        ) {
             window.location.href = "login.html";
             return;
         }
@@ -32,6 +37,15 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionStorage.removeItem("user");
         window.location.href = "login.html";
         return;
+    }
+
+    // Set the correct dashboard link for each role
+    if (dashboardLink) {
+        if (user.role === "teacher" || user.role === "admin") {
+            dashboardLink.href = "teacher-dashboard.html";
+        } else {
+            dashboardLink.href = "student-dashboard.html";
+        }
     }
 
     // Logout
@@ -161,11 +175,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             leaderboardMessage.classList.add("d-none");
             displayLeaderboard(data.leaderboard);
+
         } catch (error) {
             console.error("Leaderboard error:", error);
 
             showMessage(
-                error.message || "Something went wrong while loading the leaderboard.",
+                error.message ||
+                "Something went wrong while loading the leaderboard.",
                 "danger"
             );
 

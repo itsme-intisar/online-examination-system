@@ -39,7 +39,7 @@
         <div class="mb-4">
             <h2>Examination Results</h2>
             <p class="text-muted">
-                View your examination performance and results.
+                View your MCQ and CQ examination performance.
             </p>
         </div>
 
@@ -81,13 +81,20 @@
 
         <!-- Results Table -->
         <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
+
+            <div
+                class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0">Your Results</h5>
+
+                <button id="downloadPDFButton" class="btn btn-light btn-sm" disabled>
+                    Download Results PDF
+                </button>
             </div>
 
             <div class="card-body table-responsive">
 
                 <table class="table table-bordered table-hover align-middle">
+
                     <thead class="table-light">
                         <tr>
                             <th>Examination</th>
@@ -106,6 +113,7 @@
                             </td>
                         </tr>
                     </tbody>
+
                 </table>
 
             </div>
@@ -122,6 +130,10 @@
         </div>
 
     </main>
+
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 
     <script src="../js/results.js"></script>
 

@@ -11,11 +11,11 @@ const {
     authorize,
 } = require("../middleware/authMiddleware");
 
-// Get leaderboard (accessible to students)
+// Allow students, teachers, and admins to view the leaderboard
 router.get(
     "/",
     protect,
-    authorize("student"),
+    authorize("student", "teacher", "admin"),
     getLeaderboard
 );
 

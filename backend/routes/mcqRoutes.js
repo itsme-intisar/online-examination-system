@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 
@@ -11,11 +10,23 @@ const {
 } = require("../controllers/mcqController");
 
 const {
+    getAllStudentResults,
+} = require("../controllers/teacherResultController");
+
+const {
     protect,
     authorize,
 } = require("../middleware/authMiddleware");
 
-// Get the logged-in student's MCQ examination history
+// Teacher/admin: view combined results for all students
+router.get(
+    "/teacher/results",
+    protect,
+    authorize("teacher", "admin"),
+    getAllStudentResults
+);
+
+// Student: view their own examination history
 router.get(
     "/attempts/history",
     protect,
