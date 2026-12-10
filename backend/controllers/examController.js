@@ -52,7 +52,10 @@ const createExam = async (req, res) => {
             exam,
         });
     } catch (error) {
-        if (error.name === "ValidationError" || error.name === "CastError") {
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
             return res.status(400).json({
                 success: false,
                 message: error.message,
@@ -72,10 +75,10 @@ const getAllExams = async (req, res) => {
     try {
         let filter = {};
 
+        // Students can only see published exams.
+        // Teachers and admins can see every exam.
         if (req.user.role === "student") {
             filter.status = "published";
-        } else if (req.user.role === "teacher") {
-            filter.createdBy = req.user.id;
         }
 
         const exams = await Exam.find(filter)
@@ -113,6 +116,8 @@ const getExamById = async (req, res) => {
             });
         }
 
+        // Students cannot view unpublished exams.
+        // Teachers and admins can view all exams.
         if (
             req.user.role === "student" &&
             exam.status !== "published"
@@ -120,16 +125,6 @@ const getExamById = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Exam not found.",
-            });
-        }
-
-        if (
-            req.user.role === "teacher" &&
-            exam.createdBy._id.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to view this exam.",
             });
         }
 
@@ -167,16 +162,7 @@ const updateExam = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to edit this exam.",
-            });
-        }
-
+        // Teachers and admins can manage any exam.
         if (exam.status !== "draft") {
             return res.status(400).json({
                 success: false,
@@ -241,16 +227,7 @@ const deleteExam = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to delete this exam.",
-            });
-        }
-
+        // Teachers and admins can delete any eligible draft exam.
         if (exam.status !== "draft") {
             return res.status(400).json({
                 success: false,
@@ -265,7 +242,8 @@ const deleteExam = async (req, res) => {
         if (existingAttempt) {
             return res.status(400).json({
                 success: false,
-                message: "This exam cannot be deleted because students have already attempted it.",
+                message:
+                    "This exam cannot be deleted because students have already attempted it.",
             });
         }
 
@@ -276,7 +254,8 @@ const deleteExam = async (req, res) => {
         if (existingSubmission) {
             return res.status(400).json({
                 success: false,
-                message: "This exam cannot be deleted because students have already submitted answers.",
+                message:
+                    "This exam cannot be deleted because students have already submitted answers.",
             });
         }
 
@@ -285,7 +264,8 @@ const deleteExam = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Draft examination and its questions deleted successfully.",
+            message:
+                "Draft examination and its questions deleted successfully.",
         });
     } catch (error) {
         if (error.name === "CastError") {
@@ -317,16 +297,7 @@ const publishExam = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to publish this exam.",
-            });
-        }
-
+        // Teachers and admins can publish any eligible draft exam.
         if (exam.status !== "draft") {
             return res.status(400).json({
                 success: false,
@@ -334,24 +305,22 @@ const publishExam = async (req, res) => {
             });
         }
 
-        // Get all questions belonging to this examination
         const questions = await Question.find({
             exam: exam._id,
         }).select(
             "questionType questionText options correctAnswer marks negativeMarks"
         );
 
-        // An examination must contain at least one question
         if (questions.length === 0) {
             return res.status(400).json({
                 success: false,
-                message: "Cannot publish an examination without questions. Please add questions first.",
+                message:
+                    "Cannot publish an examination without questions. Please add questions first.",
             });
         }
 
         let calculatedTotalMarks = 0;
 
-        // Validate every question
         for (const question of questions) {
             if (
                 !question.questionText ||
@@ -360,7 +329,8 @@ const publishExam = async (req, res) => {
             ) {
                 return res.status(400).json({
                     success: false,
-                    message: "One or more questions have invalid question text or marks.",
+                    message:
+                        "One or more questions have invalid question text or marks.",
                 });
             }
 
@@ -377,7 +347,8 @@ const publishExam = async (req, res) => {
                 if (!validOptions) {
                     return res.status(400).json({
                         success: false,
-                        message: "An MCQ must have exactly four non-empty options.",
+                        message:
+                            "An MCQ must have exactly four non-empty options.",
                     });
                 }
 
@@ -387,7 +358,8 @@ const publishExam = async (req, res) => {
                 ) {
                     return res.status(400).json({
                         success: false,
-                        message: "Every MCQ must have a correct answer matching one of its options.",
+                        message:
+                            "Every MCQ must have a correct answer matching one of its options.",
                     });
                 }
             }
@@ -396,7 +368,8 @@ const publishExam = async (req, res) => {
                 if (question.negativeMarks > 0) {
                     return res.status(400).json({
                         success: false,
-                        message: "CQ questions cannot have negative marking.",
+                        message:
+                            "CQ questions cannot have negative marking.",
                     });
                 }
             }
@@ -404,7 +377,6 @@ const publishExam = async (req, res) => {
             calculatedTotalMarks += question.marks;
         }
 
-        // Question marks must match the examination's total marks
         if (calculatedTotalMarks !== exam.totalMarks) {
             return res.status(400).json({
                 success: false,
@@ -417,7 +389,6 @@ const publishExam = async (req, res) => {
             });
         }
 
-        // All validations passed. Publish the examination.
         exam.status = "published";
 
         await exam.save();

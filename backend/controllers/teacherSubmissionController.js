@@ -5,15 +5,21 @@ const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const Submission = require("../models/Submission");
 
-// Check whether a teacher owns the exam or the user is an admin
+// --------------------------------------------------
+// CHECK TEACHER/ADMIN ACCESS
+// --------------------------------------------------
+
 const checkExamAccess = (exam, user) => {
     return (
-        user.role === "admin" ||
-        exam.createdBy.toString() === user.id
+        user.role === "teacher" ||
+        user.role === "admin"
     );
 };
 
-// Get all student submissions for an exam
+// --------------------------------------------------
+// GET ALL STUDENT SUBMISSIONS FOR AN EXAM
+// --------------------------------------------------
+
 const getExamSubmissions = async (req, res) => {
     try {
         const { examId } = req.params;
@@ -37,7 +43,7 @@ const getExamSubmissions = async (req, res) => {
         const submissions = await Submission.find({
             exam: examId,
         })
-            .populate("student", "name email")
+            .populate("student", "name studentId email")
             .select("-filePath")
             .sort({ submittedAt: 1 });
 
@@ -50,7 +56,9 @@ const getExamSubmissions = async (req, res) => {
             count: submissions.length,
             submissions,
         });
+
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -67,7 +75,10 @@ const getExamSubmissions = async (req, res) => {
     }
 };
 
-// Download a student's submitted PDF
+// --------------------------------------------------
+// DOWNLOAD A STUDENT'S SUBMITTED PDF
+// --------------------------------------------------
+
 const downloadSubmission = async (req, res) => {
     try {
         const { submissionId } = req.params;
@@ -103,7 +114,9 @@ const downloadSubmission = async (req, res) => {
             submission.filePath,
             submission.originalFileName
         );
+
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -129,7 +142,10 @@ const downloadSubmission = async (req, res) => {
     }
 };
 
-// Manually grade a student's CQ submission
+// --------------------------------------------------
+// MANUALLY GRADE A STUDENT'S CQ SUBMISSION
+// --------------------------------------------------
+
 const gradeSubmission = async (req, res) => {
     try {
         const { submissionId } = req.params;
@@ -185,7 +201,7 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Only the exam creator or an admin can grade
+        // All teachers and admins can grade every exam's submissions
         if (!checkExamAccess(exam, req.user)) {
             return res.status(403).json({
                 success: false,
@@ -193,7 +209,7 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Calculate the maximum marks for all CQ questions
+        // Calculate maximum marks for all CQ questions
         const cqQuestions = await Question.find({
             exam: exam._id,
             questionType: "cq",
@@ -211,7 +227,7 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Marks cannot exceed the total CQ marks
+        // Marks cannot exceed total CQ marks
         if (numericMarks > maximumCQMarks) {
             return res.status(400).json({
                 success: false,
@@ -242,7 +258,9 @@ const gradeSubmission = async (req, res) => {
                 gradedAt: submission.gradedAt,
             },
         });
+
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,

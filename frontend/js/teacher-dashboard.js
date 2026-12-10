@@ -3,7 +3,10 @@ const API_URL = "http://localhost:5000/api";
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // HTML elements
+    // --------------------------------------------------
+    // HTML ELEMENTS
+    // --------------------------------------------------
+
     const teacherName = document.getElementById("teacherName");
     const welcomeName = document.getElementById("welcomeName");
 
@@ -15,7 +18,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const dashboardMessage = document.getElementById("dashboardMessage");
     const logoutButton = document.getElementById("logoutButton");
 
-    // Get authentication information
+    // --------------------------------------------------
+    // AUTHENTICATION
+    // --------------------------------------------------
+
     const token =
         localStorage.getItem("token") ||
         sessionStorage.getItem("token");
@@ -24,8 +30,18 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.getItem("user") ||
         sessionStorage.getItem("user");
 
-    // Check authentication
+    console.log("Teacher dashboard authentication check:");
+    console.log("Current page:", window.location.href);
+    console.log("Token exists:", !!token);
+    console.log("Saved user:", savedUser);
+
+    // Check whether token and user exist
     if (!token || !savedUser) {
+
+        console.error("REDIRECT REASON: Missing token or user.");
+
+        alert("Debug: Missing token or user.");
+
         window.location.href = "login.html";
         return;
     }
@@ -34,25 +50,51 @@ document.addEventListener("DOMContentLoaded", function () {
 
     try {
         user = JSON.parse(savedUser);
+
     } catch (error) {
+
+        console.error("REDIRECT REASON: Invalid saved user JSON.", error);
+
+        alert("Debug: Unable to read saved user information.");
+
         logout();
         return;
     }
 
-    // Only teachers and admins can access this dashboard
+    // Check teacher/admin role
+    console.log("Logged-in user:", user);
+    console.log("User role:", user.role);
+
     if (!["teacher", "admin"].includes(user.role)) {
+
+        console.error("REDIRECT REASON: Invalid user role:", user.role);
+
+        alert("Debug: Invalid role - " + user.role);
+
         window.location.href = "login.html";
         return;
     }
 
-    // Display teacher's name
+    // --------------------------------------------------
+    // DISPLAY TEACHER INFORMATION
+    // --------------------------------------------------
+
     const name = user.name || "Teacher";
 
-    teacherName.textContent = name;
-    welcomeName.textContent = name;
+    if (teacherName) {
+        teacherName.textContent = name;
+    }
 
-    // Logout function
+    if (welcomeName) {
+        welcomeName.textContent = name;
+    }
+
+    // --------------------------------------------------
+    // LOGOUT
+    // --------------------------------------------------
+
     function logout() {
+
         localStorage.removeItem("token");
         localStorage.removeItem("user");
 
@@ -62,20 +104,36 @@ document.addEventListener("DOMContentLoaded", function () {
         window.location.href = "login.html";
     }
 
-    logoutButton.addEventListener("click", function (event) {
-        event.preventDefault();
-        logout();
-    });
+    if (logoutButton) {
 
-    // Show dashboard messages
+        logoutButton.addEventListener("click", function (event) {
+
+            event.preventDefault();
+
+            logout();
+        });
+    }
+
+    // --------------------------------------------------
+    // DASHBOARD MESSAGES
+    // --------------------------------------------------
+
     function showMessage(message, type) {
+
+        if (!dashboardMessage) return;
+
         dashboardMessage.textContent = message;
         dashboardMessage.className = `alert alert-${type} mb-3`;
     }
 
-    // Prevent HTML injection
+    // --------------------------------------------------
+    // PREVENT HTML INJECTION
+    // --------------------------------------------------
+
     function escapeHTML(value) {
+
         return String(value ?? "").replace(/[&<>"']/g, function (character) {
+
             const map = {
                 "&": "&amp;",
                 "<": "&lt;",
@@ -88,10 +146,16 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Send authenticated API requests
+    // --------------------------------------------------
+    // AUTHENTICATED API REQUEST
+    // --------------------------------------------------
+
     async function apiRequest(url) {
+
         const response = await fetch(url, {
+
             method: "GET",
+
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -100,16 +164,25 @@ document.addEventListener("DOMContentLoaded", function () {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok || data.success === false) {
-            throw new Error(data.message || "Failed to load dashboard information.");
+
+            throw new Error(
+                data.message || "Failed to load dashboard information."
+            );
         }
 
         return data;
     }
 
-    // Display recent examinations
+    // --------------------------------------------------
+    // DISPLAY RECENT EXAMINATIONS
+    // --------------------------------------------------
+
     function displayRecentExams(exams) {
 
+        if (!recentExamsBody) return;
+
         if (exams.length === 0) {
+
             recentExamsBody.innerHTML = `
                 <tr>
                     <td colspan="4" class="text-center">
@@ -117,6 +190,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     </td>
                 </tr>
             `;
+
             return;
         }
 
@@ -126,6 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (exam.status === "published") {
                 statusClass = "success";
+
             } else if (exam.status === "completed") {
                 statusClass = "primary";
             }
@@ -143,7 +218,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     <td>
                         <span class="badge bg-${statusClass}">
                             ${escapeHTML(
-                status.charAt(0).toUpperCase() + status.slice(1)
+                status.charAt(0).toUpperCase() +
+                status.slice(1)
             )}
                         </span>
                     </td>
@@ -153,10 +229,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }).join("");
     }
 
-    // Load dashboard information from the backend
+    // --------------------------------------------------
+    // LOAD DASHBOARD INFORMATION
+    // --------------------------------------------------
+
     async function loadDashboard() {
 
         try {
+
             const data = await apiRequest(`${API_URL}/exams`);
 
             const exams = Array.isArray(data.exams)
@@ -167,28 +247,45 @@ document.addEventListener("DOMContentLoaded", function () {
             const totalExams = exams.length;
 
             const publishedExams = exams.filter(function (exam) {
+
                 return exam.status === "published";
+
             }).length;
 
             const draftExams = exams.filter(function (exam) {
+
                 return exam.status === "draft";
+
             }).length;
 
-            // Update summary cards
-            totalExamsElement.textContent = totalExams;
-            publishedExamsElement.textContent = publishedExams;
-            draftExamsElement.textContent = draftExams;
+            // Update dashboard summary cards
+            if (totalExamsElement) {
+                totalExamsElement.textContent = totalExams;
+            }
 
-            // Sort examinations by creation date, newest first
+            if (publishedExamsElement) {
+                publishedExamsElement.textContent = publishedExams;
+            }
+
+            if (draftExamsElement) {
+                draftExamsElement.textContent = draftExams;
+            }
+
+            // Sort examinations by creation date
             const sortedExams = [...exams].sort(function (a, b) {
 
-                const dateA = new Date(a.createdAt || a.startTime).getTime();
-                const dateB = new Date(b.createdAt || b.startTime).getTime();
+                const dateA = new Date(
+                    a.createdAt || a.startTime
+                ).getTime();
+
+                const dateB = new Date(
+                    b.createdAt || b.startTime
+                ).getTime();
 
                 return dateB - dateA;
             });
 
-            // Display the five most recent examinations
+            // Display five recent examinations
             const recentExams = sortedExams.slice(0, 5);
 
             displayRecentExams(recentExams);
@@ -204,17 +301,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
             showMessage(error.message, "danger");
 
-            recentExamsBody.innerHTML = `
-                <tr>
-                    <td colspan="4" class="text-center text-danger">
-                        ${escapeHTML(error.message)}
-                    </td>
-                </tr>
-            `;
+            if (recentExamsBody) {
+
+                recentExamsBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center text-danger">
+                            ${escapeHTML(error.message)}
+                        </td>
+                    </tr>
+                `;
+            }
         }
     }
 
-    // Initial dashboard loading
+    // --------------------------------------------------
+    // INITIAL DASHBOARD LOADING
+    // --------------------------------------------------
+
     loadDashboard();
 
 });

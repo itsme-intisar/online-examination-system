@@ -191,6 +191,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 const studentName =
                     submission.student?.name || "Unknown student";
 
+                const studentId =
+                    submission.student?.studentId || "Not provided";
+
                 const studentEmail =
                     submission.student?.email || "No email";
 
@@ -204,6 +207,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     <tr>
                         <td>
                             <strong>${escapeHTML(studentName)}</strong>
+                            <br>
+                            <small>
+                                Student ID: ${escapeHTML(studentId)}
+                            </small>
                             <br>
                             <small>${escapeHTML(studentEmail)}</small>
                         </td>
@@ -297,7 +304,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Ask for marks and feedback, then submit the grade.
-    async function gradeSubmission(submissionId, studentName, existingMarks, existingFeedback) {
+    async function gradeSubmission(
+        submissionId,
+        studentName,
+        existingMarks,
+        existingFeedback
+    ) {
         const marksInput = prompt(
             `Enter marks awarded to ${studentName}:`,
             existingMarks
@@ -307,7 +319,10 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        if (marksInput.trim() === "" || !Number.isFinite(Number(marksInput))) {
+        if (
+            marksInput.trim() === "" ||
+            !Number.isFinite(Number(marksInput))
+        ) {
             showMessage("Please enter a valid numeric mark.", "danger");
             return;
         }

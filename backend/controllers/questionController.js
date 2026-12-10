@@ -2,7 +2,10 @@
 const Question = require("../models/Question");
 const Exam = require("../models/Exam");
 
-// Create a new question (MCQ or CQ)
+// --------------------------------------------------
+// CREATE A NEW QUESTION (MCQ OR CQ)
+// --------------------------------------------------
+
 const createQuestion = async (req, res) => {
     try {
         const {
@@ -59,15 +62,7 @@ const createQuestion = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            existingExam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to add questions to this exam.",
-            });
-        }
+        // All teachers and admins can add questions to any examination.
 
         const questionData = {
             exam,
@@ -83,6 +78,7 @@ const createQuestion = async (req, res) => {
         }
 
         const question = new Question(questionData);
+
         await question.save();
 
         res.status(201).json({
@@ -90,7 +86,9 @@ const createQuestion = async (req, res) => {
             message: `${questionType.toUpperCase()} question created successfully!`,
             question,
         });
+
     } catch (error) {
+
         if (
             error.name === "ValidationError" ||
             error.name === "CastError"
@@ -109,7 +107,10 @@ const createQuestion = async (req, res) => {
     }
 };
 
-// Get all questions belonging to a particular exam
+// --------------------------------------------------
+// GET ALL QUESTIONS BELONGING TO AN EXAM
+// --------------------------------------------------
+
 const getQuestionsByExam = async (req, res) => {
     try {
         const { examId } = req.params;
@@ -123,7 +124,7 @@ const getQuestionsByExam = async (req, res) => {
             });
         }
 
-        // Students can only access published examinations
+        // Students can only access published examinations.
         if (
             req.user.role === "student" &&
             exam.status !== "published"
@@ -134,8 +135,9 @@ const getQuestionsByExam = async (req, res) => {
             });
         }
 
-        // Students can only access questions during the scheduled exam
+        // Students can only access questions during the scheduled exam.
         if (req.user.role === "student") {
+
             const now = new Date();
 
             if (now < exam.startTime) {
@@ -153,20 +155,11 @@ const getQuestionsByExam = async (req, res) => {
             }
         }
 
-        // Teachers can only view their own exams
-        if (
-            req.user.role === "teacher" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to view questions from this exam.",
-            });
-        }
+        // Teachers and admins can view questions from all examinations.
 
         let questionQuery = Question.find({ exam: examId });
 
-        // Never expose correct answers to students
+        // Never expose correct answers to students.
         if (req.user.role === "student") {
             questionQuery = questionQuery.select("-correctAnswer");
         }
@@ -178,7 +171,9 @@ const getQuestionsByExam = async (req, res) => {
             count: questions.length,
             questions,
         });
+
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -194,7 +189,10 @@ const getQuestionsByExam = async (req, res) => {
     }
 };
 
-// Update an existing question
+// --------------------------------------------------
+// UPDATE AN EXISTING QUESTION
+// --------------------------------------------------
+
 const updateQuestion = async (req, res) => {
     try {
         const { id } = req.params;
@@ -217,25 +215,19 @@ const updateQuestion = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to update this question.",
-            });
-        }
+        // All teachers and admins can update questions across examinations.
 
         const commonFields = ["questionText", "marks"];
 
         commonFields.forEach((field) => {
+
             if (Object.prototype.hasOwnProperty.call(req.body, field)) {
                 question[field] = req.body[field];
             }
         });
 
         if (question.questionType === "mcq") {
+
             const mcqFields = [
                 "options",
                 "correctAnswer",
@@ -243,14 +235,17 @@ const updateQuestion = async (req, res) => {
             ];
 
             mcqFields.forEach((field) => {
+
                 if (Object.prototype.hasOwnProperty.call(req.body, field)) {
                     question[field] = req.body[field];
                 }
             });
+
         } else if (
             Object.prototype.hasOwnProperty.call(req.body, "negativeMarks") &&
             Number(req.body.negativeMarks) !== 0
         ) {
+
             return res.status(400).json({
                 success: false,
                 message: "Negative marking is not applicable to CQ questions.",
@@ -264,7 +259,9 @@ const updateQuestion = async (req, res) => {
             message: "Question updated successfully!",
             question,
         });
+
     } catch (error) {
+
         if (
             error.name === "ValidationError" ||
             error.name === "CastError"
@@ -283,7 +280,10 @@ const updateQuestion = async (req, res) => {
     }
 };
 
-// Delete an existing question
+// --------------------------------------------------
+// DELETE AN EXISTING QUESTION
+// --------------------------------------------------
+
 const deleteQuestion = async (req, res) => {
     try {
         const { id } = req.params;
@@ -306,15 +306,7 @@ const deleteQuestion = async (req, res) => {
             });
         }
 
-        if (
-            req.user.role !== "admin" &&
-            exam.createdBy.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not allowed to delete this question.",
-            });
-        }
+        // All teachers and admins can delete questions across examinations.
 
         await question.deleteOne();
 
@@ -322,7 +314,9 @@ const deleteQuestion = async (req, res) => {
             success: true,
             message: "Question deleted successfully!",
         });
+
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
