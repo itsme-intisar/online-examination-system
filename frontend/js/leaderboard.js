@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const logoutButton = document.getElementById("logoutButton");
     const dashboardLink = document.getElementById("dashboardLink");
 
-    const API_URL = "http://localhost:5000/api/leaderboard";
+    const API_URL = "https://online-examination-backend-819n.onrender.com/api/leaderboard";
 
     const token =
         localStorage.getItem("token") ||

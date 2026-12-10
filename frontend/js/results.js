@@ -1,7 +1,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const API_URL = "http://localhost:5000/api/mcq/attempts/history";
+    const API_URL = "https://online-examination-backend-819n.onrender.com/api/mcq/attempts/history";
 
     // HTML elements
     const resultsMessage = document.getElementById("resultsMessage");

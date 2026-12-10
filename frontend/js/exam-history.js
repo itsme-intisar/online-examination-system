@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const examHistoryBody = document.getElementById("examHistoryBody");
     const logoutButton = document.getElementById("logoutButton");
 
-    const API_URL = "http://localhost:5000/api/mcq/attempts/history";
+    const API_URL = "https://online-examination-backend-819n.onrender.com/api/mcq/attempts/history";
 
     const token =
         localStorage.getItem("token") ||

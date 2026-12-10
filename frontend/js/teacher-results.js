@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000/api/mcq/teacher/results";
+const API_URL = "https://online-examination-backend-819n.onrender.com/api/mcq/teacher/results";
 
 document.addEventListener("DOMContentLoaded", function () {
     const resultsMessage = document.getElementById("resultsMessage");
