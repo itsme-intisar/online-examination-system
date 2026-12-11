@@ -2,40 +2,87 @@
 document.addEventListener("DOMContentLoaded", () => {
     const API_URL = "https://online-examination-backend-819n.onrender.com/api";
 
-    // HTML elements
     const registerForm = document.getElementById("registerForm");
     const registerMessage = document.getElementById("registerMessage");
 
+    const roleInput = document.getElementById("role");
     const fullNameInput = document.getElementById("fullName");
+
+    const studentIdGroup = document.getElementById("studentIdGroup");
     const studentIdInput = document.getElementById("studentId");
+
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
     const confirmPasswordInput = document.getElementById("confirmPassword");
 
-    // Display messages
     const showMessage = (message, type) => {
         registerMessage.textContent = message;
         registerMessage.className = `alert alert-${type} mb-3`;
     };
 
+    // Update registration fields according to selected role
+    function updateRegistrationFields() {
+        const selectedRole = roleInput.value;
+
+        if (selectedRole === "teacher") {
+            studentIdGroup.style.display = "none";
+            studentIdInput.required = false;
+            studentIdInput.value = "";
+        } else {
+            studentIdGroup.style.display = "";
+            studentIdInput.required = true;
+        }
+
+        registerMessage.textContent = "";
+        registerMessage.className = "mb-3";
+    }
+
+    roleInput.addEventListener("change", updateRegistrationFields);
+
+    updateRegistrationFields();
+
     registerForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
+        const role = roleInput.value;
         const name = fullNameInput.value.trim();
         const studentId = studentIdInput.value.trim().toUpperCase();
         const email = emailInput.value.trim().toLowerCase();
         const password = passwordInput.value;
         const confirmPassword = confirmPasswordInput.value;
 
-        // Validate required fields
-        if (!name || !studentId || !email || !password || !confirmPassword) {
-            showMessage("Please complete all fields.", "danger");
+        if (!["student", "teacher"].includes(role)) {
+            showMessage("Invalid account type.", "danger");
             return;
         }
 
-        // Validate password
+        if (!name || !email || !password || !confirmPassword) {
+            showMessage("Please complete all required fields.", "danger");
+            return;
+        }
+
+        if (role === "student" && !studentId) {
+            showMessage("Please enter your Student ID.", "danger");
+            return;
+        }
+
+        // Teacher email validation
+        if (
+            role === "teacher" &&
+            !/^[^\s@]+\.teacher@[^\s@]+\.[^\s@]+$/i.test(email)
+        ) {
+            showMessage(
+                "Invalid teacher email. Please use an email containing .teacher",
+                "danger"
+            );
+            return;
+        }
+
         if (password.length < 6) {
-            showMessage("Password must contain at least 6 characters.", "danger");
+            showMessage(
+                "Password must contain at least 6 characters.",
+                "danger"
+            );
             return;
         }
 
@@ -51,18 +98,23 @@ document.addEventListener("DOMContentLoaded", () => {
         submitButton.textContent = "Creating Account...";
 
         try {
-            // Send registration information to backend
+            const registrationData = {
+                name,
+                email,
+                password,
+                role
+            };
+
+            if (role === "student") {
+                registrationData.studentId = studentId;
+            }
+
             const response = await fetch(`${API_URL}/auth/register`, {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
+                    "Content-Type": "application/json"
                 },
-                body: JSON.stringify({
-                    name,
-                    studentId,
-                    email,
-                    password,
-                }),
+                body: JSON.stringify(registrationData)
             });
 
             const data = await response.json();
@@ -76,11 +128,12 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             showMessage(
-                "Registration successful! Redirecting to login...",
+                `${role === "teacher" ? "Teacher" : "Student"} registration successful! Redirecting to login...`,
                 "success"
             );
 
             registerForm.reset();
+            updateRegistrationFields();
 
             setTimeout(() => {
                 window.location.href = "login.html";
@@ -93,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Unable to connect to the server. Please check your backend.",
                 "danger"
             );
+
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = originalButtonText;

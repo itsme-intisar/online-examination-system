@@ -61,15 +61,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
             window.location.href = destination;
 
-       } catch (error) {
-    if (error instanceof TypeError) {
-        loginMessage.textContent = "Unable to connect to the server. Please try again later.";
-    } else {
-        loginMessage.textContent = error.message;
-    }
+        } catch (error) {
+            if (error instanceof TypeError) {
+                loginMessage.textContent =
+                    "Unable to connect to the server. Please try again later.";
+            } else {
+                loginMessage.textContent = error.message;
+            }
 
-    loginMessage.classList.add("text-danger");
-} finally {
+            loginMessage.classList.add("text-danger");
+
+        } finally {
             loginButton.disabled = false;
             loginButton.textContent = "Sign In";
         }

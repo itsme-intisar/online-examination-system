@@ -38,6 +38,12 @@ const userSchema = new mongoose.Schema(
             enum: ["admin", "teacher", "student"],
             default: "student",
         },
+
+        // Account activation status
+        isActive: {
+            type: Boolean,
+            default: true,
+        },
     },
     {
         timestamps: true,

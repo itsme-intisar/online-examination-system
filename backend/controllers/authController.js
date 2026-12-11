@@ -1,30 +1,80 @@
 
 const User = require("../models/User");
+const SystemSetting = require("../models/SystemSetting");
 const jwt = require("jsonwebtoken");
 
-// Register a new student
+// Register a new student or teacher
 const registerUser = async (req, res) => {
     try {
         const { name, studentId, email, password } = req.body;
 
-        // Check required fields
-        if (!name || !studentId || !email || !password) {
-            return res.status(400).json({
+        const requestedRole = req.body.role || "student";
+
+        // Public registration must never create Admin accounts
+        if (!["student", "teacher"].includes(requestedRole)) {
+            return res.status(403).json({
                 success: false,
-                message: "Please provide name, student ID, email, and password.",
+                message: "Public registration is only available for students and teachers.",
             });
         }
 
-        // Clean and normalize input
-        const cleanName = name.trim();
-        const cleanStudentId = studentId.trim().toUpperCase();
-        const cleanEmail = email.trim().toLowerCase();
-
-        // Validate input
-        if (!cleanName || !cleanStudentId || !cleanEmail) {
+        if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: "All fields are required.",
+                message: "Please provide your name, email, and password.",
+            });
+        }
+
+        if (requestedRole === "student" && !studentId) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide your student ID.",
+            });
+        }
+
+        // Validate input types
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            (studentId !== undefined && typeof studentId !== "string")
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid registration information.",
+            });
+        }
+
+        const cleanName = name.trim();
+        const cleanEmail = email.trim().toLowerCase();
+
+        const cleanStudentId =
+            requestedRole === "student"
+                ? studentId.trim().toUpperCase()
+                : undefined;
+
+        if (!cleanName || !cleanEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Name and email cannot be empty.",
+            });
+        }
+
+        if (requestedRole === "student" && !cleanStudentId) {
+            return res.status(400).json({
+                success: false,
+                message: "Student ID cannot be empty.",
+            });
+        }
+
+        // Enforce teacher email format on the backend
+        if (
+            requestedRole === "teacher" &&
+            !/^[^\s@]+\.teacher@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Teacher email must contain .teacher immediately before @. Example: rahim.teacher@gmail.com",
             });
         }
 
@@ -35,7 +85,67 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Check whether the email already exists
+        // Load or create main system settings
+        const settings = await SystemSetting.findOneAndUpdate(
+            { key: "main" },
+            {
+                $setOnInsert: {
+                    maxStudents: 500,
+                    studentRegistrationOpen: true,
+                    maxTeachers: 50,
+                    teacherRegistrationOpen: true,
+                },
+            },
+            {
+                new: true,
+                upsert: true,
+                setDefaultsOnInsert: true,
+            }
+        );
+
+        // Student registration controls
+        if (requestedRole === "student") {
+            if (!settings.studentRegistrationOpen) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Student registration is currently closed by the Administrator.",
+                });
+            }
+
+            const registeredStudents = await User.countDocuments({
+                role: "student",
+            });
+
+            if (registeredStudents >= settings.maxStudents) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Student registration is full. Please contact the Administrator.",
+                });
+            }
+        }
+
+        // Teacher registration controls
+        if (requestedRole === "teacher") {
+            if (!settings.teacherRegistrationOpen) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Teacher registration is currently closed by the Administrator.",
+                });
+            }
+
+            const registeredTeachers = await User.countDocuments({
+                role: "teacher",
+            });
+
+            if (registeredTeachers >= settings.maxTeachers) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Teacher registration is full. Please contact the Administrator.",
+                });
+            }
+        }
+
+        // Check duplicate email
         const existingEmail = await User.findOne({
             email: cleanEmail,
         });
@@ -47,43 +157,50 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Check whether the student ID already exists
-        const existingStudentId = await User.findOne({
-            studentId: cleanStudentId,
-        });
-
-        if (existingStudentId) {
-            return res.status(409).json({
-                success: false,
-                message: "This student ID is already registered.",
+        // Check duplicate Student ID
+        if (requestedRole === "student") {
+            const existingStudentId = await User.findOne({
+                studentId: cleanStudentId,
             });
+
+            if (existingStudentId) {
+                return res.status(409).json({
+                    success: false,
+                    message: "This student ID is already registered.",
+                });
+            }
         }
 
-        // Create a new student account
-        const user = new User({
+        const userData = {
             name: cleanName,
-            studentId: cleanStudentId,
             email: cleanEmail,
             password,
-            role: "student",
-        });
+            role: requestedRole,
+            isActive: true,
+        };
 
-        // Save user (password is hashed by the User model)
+        if (requestedRole === "student") {
+            userData.studentId = cleanStudentId;
+        }
+
+        const user = new User(userData);
+
         await user.save();
 
         return res.status(201).json({
             success: true,
-            message: "Student account registered successfully!",
+            message: `${requestedRole === "teacher" ? "Teacher" : "Student"} account registered successfully!`,
             user: {
                 id: user._id,
                 name: user.name,
                 studentId: user.studentId,
                 email: user.email,
                 role: user.role,
+                isActive: user.isActive,
             },
         });
+
     } catch (error) {
-        // Handle duplicate email or student ID errors
         if (error.code === 11000) {
             const duplicateField = Object.keys(error.keyPattern || {})[0];
 
@@ -105,12 +222,12 @@ const registerUser = async (req, res) => {
     }
 };
 
+
 // Login an existing user
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Check required fields
         if (!email || !password) {
             return res.status(400).json({
                 success: false,
@@ -118,7 +235,6 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Find user by email
         const user = await User.findOne({
             email: email.trim().toLowerCase(),
         });
@@ -130,7 +246,14 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Compare entered password with stored hashed password
+        // Block deactivated accounts
+        if (user.isActive === false) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account has been deactivated. Contact the Administrator.",
+            });
+        }
+
         const isPasswordValid = await user.comparePassword(password);
 
         if (!isPasswordValid) {
@@ -140,7 +263,6 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Check JWT secret configuration
         if (!process.env.JWT_SECRET) {
             console.error("JWT_SECRET is not configured.");
 
@@ -150,7 +272,6 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Generate JWT token
         const token = jwt.sign(
             {
                 id: user._id,
@@ -160,7 +281,6 @@ const loginUser = async (req, res) => {
             { expiresIn: "1d" }
         );
 
-        // Send successful login response
         return res.status(200).json({
             success: true,
             message: "Login successful!",
@@ -171,8 +291,10 @@ const loginUser = async (req, res) => {
                 studentId: user.studentId,
                 email: user.email,
                 role: user.role,
+                isActive: user.isActive,
             },
         });
+
     } catch (error) {
         console.error("Login error:", error);
 
@@ -183,7 +305,7 @@ const loginUser = async (req, res) => {
     }
 };
 
-// Export authentication functions
+
 module.exports = {
     registerUser,
     loginUser,

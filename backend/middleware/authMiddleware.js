@@ -2,11 +2,10 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Verify the token and retrieve the user's current account information
+// Verify token and retrieve current account information
 const protect = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
-    // Check whether the token exists
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
         return res.status(401).json({
             success: false,
@@ -16,7 +15,6 @@ const protect = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    // Check JWT configuration
     if (!process.env.JWT_SECRET) {
         console.error("JWT_SECRET is not configured.");
 
@@ -28,7 +26,6 @@ const protect = async (req, res, next) => {
 
     let decoded;
 
-    // Verify the JWT
     try {
         decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (error) {
@@ -38,7 +35,6 @@ const protect = async (req, res, next) => {
         });
     }
 
-    // Check that the token contains a user ID
     if (!decoded.id) {
         return res.status(401).json({
             success: false,
@@ -46,9 +42,9 @@ const protect = async (req, res, next) => {
         });
     }
 
-    // Verify that the account still exists and retrieve its current role
     try {
-        const user = await User.findById(decoded.id).select("_id role");
+        const user = await User.findById(decoded.id)
+            .select("_id role isActive");
 
         if (!user) {
             return res.status(401).json({
@@ -57,13 +53,21 @@ const protect = async (req, res, next) => {
             });
         }
 
-        // Use current database information, not the potentially outdated JWT role
+        // Block deactivated accounts
+        if (user.isActive === false) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account has been deactivated. Please contact the Administrator.",
+            });
+        }
+
         req.user = {
             id: user._id.toString(),
             role: user.role,
         };
 
         next();
+
     } catch (error) {
         console.error("Authentication database error:", error);
 
@@ -74,7 +78,7 @@ const protect = async (req, res, next) => {
     }
 };
 
-// Check whether the authenticated user has an allowed role
+// Check allowed roles
 const authorize = (...allowedRoles) => {
     return (req, res, next) => {
         if (!req.user || !allowedRoles.includes(req.user.role)) {
@@ -88,7 +92,6 @@ const authorize = (...allowedRoles) => {
     };
 };
 
-// Export middleware functions
 module.exports = {
     protect,
     authorize,
