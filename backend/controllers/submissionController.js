@@ -5,9 +5,19 @@ const crypto = require("crypto");
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const Submission = require("../models/Submission");
+const User = require("../models/User");
 const supabase = require("../config/supabase");
 
 const BUCKET_NAME = "cq-submissions";
+
+// Make student information safe for Supabase folder and file names
+const sanitizeStorageName = (value) => {
+    return String(value || "")
+        .normalize("NFKC")
+        .trim()
+        .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+        .replace(/^_+|_+$/g, "") || "UNKNOWN";
+};
 
 // Remove a file from Supabase if saving the submission fails
 const deleteUploadedFile = async (storagePath) => {
@@ -112,11 +122,36 @@ const submitCQAnswers = async (req, res) => {
             });
         }
 
-        // Generate a unique storage path
-        const storedFileName = `${Date.now()}-${crypto.randomUUID()}.pdf`;
+        // Get the student's real information from MongoDB
+        const student = await User.findById(req.user.id)
+            .select("name studentId");
 
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student account not found.",
+            });
+        }
+
+        const studentName = sanitizeStorageName(student.name);
+        const studentId = sanitizeStorageName(
+            student.studentId || "ID_NOT_SET"
+        );
+
+        // Keep MongoDB ID to prevent folder name conflicts
+        const studentFolder =
+            `${studentName}_${studentId}_${req.user.id}`;
+
+        // Create a recognizable but unique PDF filename
+        const uniqueSuffix =
+            `${Date.now()}-${crypto.randomUUID()}`;
+
+        const storedFileName =
+            `CQ_Answer_${studentName}_${studentId}_${uniqueSuffix}.pdf`;
+
+        // Organize uploads by exam and student
         const storagePath =
-            `${examId}/${req.user.id}/${storedFileName}`;
+            `${examId}/${studentFolder}/${storedFileName}`;
 
         // Upload the PDF to the private Supabase bucket
         const { error: uploadError } = await supabase.storage
