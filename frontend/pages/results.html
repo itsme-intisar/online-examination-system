@@ -14,22 +14,25 @@
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container">
-            <a class="navbar-brand" href="student-dashboard.html">
+
+            <a class="navbar-brand" id="navbarBrand" href="student-dashboard.html">
                 ExamPortal
             </a>
 
-            <div class="d-flex gap-2">
-                <a href="student-dashboard.html" class="btn btn-outline-light btn-sm">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+
+                <a href="student-dashboard.html" id="dashboardLink" class="btn btn-outline-light btn-sm">
                     Dashboard
                 </a>
 
-                <a href="exam-history.html" class="btn btn-outline-light btn-sm">
+                <a href="exam-history.html" id="examHistoryLink" class="btn btn-outline-light btn-sm">
                     Exam History
                 </a>
 
                 <button id="logoutButton" class="btn btn-danger btn-sm">
                     Logout
                 </button>
+
             </div>
         </div>
     </nav>
@@ -37,102 +40,242 @@
     <main class="container py-5">
 
         <div class="mb-4">
+
             <h2>Examination Results</h2>
-            <p class="text-muted">
+
+            <p class="text-muted" id="resultsDescription">
                 View your MCQ and CQ examination performance.
             </p>
+
+            <span id="portalLabel" class="badge bg-primary">
+                STUDENT PORTAL
+            </span>
+
         </div>
 
         <div id="resultsMessage" class="alert alert-info">
-            Loading your results...
+            Loading results...
         </div>
 
-        <!-- Summary Cards -->
-        <div class="row g-3 mb-4">
+        <!-- ADMIN AND TEACHER FILTERS -->
+        <section id="staffResultsSection" style="display: none;">
 
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Examinations Completed</h6>
-                        <h2 id="completedCount">0</h2>
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Filter Student Results</h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label for="examFilter" class="form-label">
+                                Select Examination
+                            </label>
+
+                            <select id="examFilter" class="form-select">
+                                <option value="all">All Examinations</option>
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label for="studentSearch" class="form-label">
+                                Search Student
+                            </label>
+
+                            <input type="text" id="studentSearch" class="form-control"
+                                placeholder="Search by name, student ID or email">
+
+                        </div>
+
                     </div>
+
+                </div>
+
+            </div>
+
+            <!-- STAFF SUMMARY -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Total Result Records</h6>
+                            <h2 id="staffTotalCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Students Passed</h6>
+                            <h2 id="staffPassedCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Students Failed</h6>
+                            <h2 id="staffFailedCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ALL STUDENT RESULTS -->
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">All Student Examination Results</h5>
+                </div>
+
+                <div class="card-body table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Student ID</th>
+                                <th>Examination</th>
+                                <th>MCQ Marks</th>
+                                <th>CQ Marks</th>
+                                <th>Total Marks</th>
+                                <th>Percentage</th>
+                                <th>Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="staffResultsTableBody">
+
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    Loading student results...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
                 </div>
             </div>
 
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Average Score</h6>
-                        <h2 id="averageScore">0%</h2>
+        </section>
+
+        <!-- STUDENT PERSONAL RESULTS -->
+        <section id="studentResultsSection">
+
+            <!-- STUDENT SUMMARY CARDS -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Examinations Completed</h6>
+                            <h2 id="completedCount">0</h2>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Examinations Passed</h6>
-                        <h2 id="passedCount">0</h2>
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Average Score</h6>
+                            <h2 id="averageScore">0%</h2>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-        </div>
-
-        <!-- Results Table -->
-        <div class="card shadow-sm">
-
-            <div
-                class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h5 class="mb-0">Your Results</h5>
-
-                <button id="downloadPDFButton" class="btn btn-light btn-sm" disabled>
-                    Download Results PDF
-                </button>
-            </div>
-
-            <div class="card-body table-responsive">
-
-                <table class="table table-bordered table-hover align-middle">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th>Examination</th>
-                            <th>MCQ Marks</th>
-                            <th>CQ Marks</th>
-                            <th>Total Marks</th>
-                            <th>Percentage</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="resultsTableBody">
-                        <tr>
-                            <td colspan="6" class="text-center">
-                                Loading results...
-                            </td>
-                        </tr>
-                    </tbody>
-
-                </table>
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-muted">Examinations Passed</h6>
+                            <h2 id="passedCount">0</h2>
+                        </div>
+                    </div>
+                </div>
 
             </div>
-        </div>
 
+            <!-- STUDENT RESULTS TABLE -->
+            <div class="card shadow-sm">
+
+                <div
+                    class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                    <h5 class="mb-0">Your Results</h5>
+
+                    <button id="downloadPDFButton" class="btn btn-light btn-sm" disabled>
+                        Download Results PDF
+                    </button>
+
+                </div>
+
+                <div class="card-body table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Examination</th>
+                                <th>MCQ Marks</th>
+                                <th>CQ Marks</th>
+                                <th>Total Marks</th>
+                                <th>Percentage</th>
+                                <th>Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="resultsTableBody">
+
+                            <tr>
+                                <td colspan="6" class="text-center">
+                                    Loading results...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PAGE NAVIGATION -->
         <div class="mt-4">
-            <a href="exam-history.html" class="btn btn-outline-primary">
+
+            <a href="exam-history.html" id="viewHistoryButton" class="btn btn-outline-primary">
                 View Examination History
             </a>
 
-            <a href="student-dashboard.html" class="btn btn-secondary">
+            <a href="student-dashboard.html" id="backDashboardLink" class="btn btn-secondary">
                 Back to Dashboard
             </a>
+
         </div>
 
     </main>
 
-    <!-- PDF Libraries -->
+    <!-- PDF LIBRARIES -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 
     <script src="../js/results.js"></script>

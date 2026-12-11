@@ -1,18 +1,10 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const API_URL = "https://online-examination-backend-819n.onrender.com/api/mcq/attempts/history";
+    const API_BASE = "https://online-examination-backend-819n.onrender.com/api";
 
-    // HTML elements
-    const resultsMessage = document.getElementById("resultsMessage");
-    const resultsTableBody = document.getElementById("resultsTableBody");
-
-    const completedCount = document.getElementById("completedCount");
-    const averageScore = document.getElementById("averageScore");
-    const passedCount = document.getElementById("passedCount");
-
-    const downloadPDFButton = document.getElementById("downloadPDFButton");
-    const logoutButton = document.getElementById("logoutButton");
+    const STUDENT_RESULTS_URL = `${API_BASE}/mcq/attempts/history`;
+    const STAFF_RESULTS_URL = `${API_BASE}/mcq/teacher/results`;
 
     // Authentication
     const token =
@@ -33,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
         user = JSON.parse(savedUser);
 
-        if (!user || user.role !== "student") {
+        if (!user || !["student", "teacher", "admin"].includes(user.role)) {
             window.location.href = "login.html";
             return;
         }
@@ -43,7 +35,43 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    // Store results for display and PDF generation
+    // Common HTML elements
+    const resultsMessage = document.getElementById("resultsMessage");
+    const logoutButton = document.getElementById("logoutButton");
+
+    const dashboardLink = document.getElementById("dashboardLink");
+    const navbarBrand = document.getElementById("navbarBrand");
+    const backDashboardLink = document.getElementById("backDashboardLink");
+
+    const examHistoryLink = document.getElementById("examHistoryLink");
+    const viewHistoryButton = document.getElementById("viewHistoryButton");
+
+    const portalLabel = document.getElementById("portalLabel");
+    const resultsDescription = document.getElementById("resultsDescription");
+
+    const studentResultsSection = document.getElementById("studentResultsSection");
+    const staffResultsSection = document.getElementById("staffResultsSection");
+
+    // Student elements
+    const resultsTableBody = document.getElementById("resultsTableBody");
+
+    const completedCount = document.getElementById("completedCount");
+    const averageScore = document.getElementById("averageScore");
+    const passedCount = document.getElementById("passedCount");
+
+    const downloadPDFButton = document.getElementById("downloadPDFButton");
+
+    // Admin/Teacher elements
+    const examFilter = document.getElementById("examFilter");
+    const studentSearch = document.getElementById("studentSearch");
+
+    const staffResultsTableBody = document.getElementById("staffResultsTableBody");
+
+    const staffTotalCount = document.getElementById("staffTotalCount");
+    const staffPassedCount = document.getElementById("staffPassedCount");
+    const staffFailedCount = document.getElementById("staffFailedCount");
+
+    // Store results
     let allResults = [];
 
     // Logout
@@ -60,10 +88,149 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Configure navigation and page based on role
+    function configurePage() {
+
+        if (user.role === "admin" || user.role === "teacher") {
+
+            const isAdmin = user.role === "admin";
+
+            const dashboardPage = isAdmin
+                ? "admin-dashboard.html"
+                : "teacher-dashboard.html";
+
+            if (dashboardLink) {
+                dashboardLink.href = dashboardPage;
+            }
+
+            if (navbarBrand) {
+                navbarBrand.href = dashboardPage;
+            }
+
+            if (backDashboardLink) {
+                backDashboardLink.href = dashboardPage;
+            }
+
+            if (portalLabel) {
+                portalLabel.textContent = isAdmin
+                    ? "ADMIN PORTAL"
+                    : "TEACHER PORTAL";
+
+                portalLabel.className = isAdmin
+                    ? "badge bg-danger"
+                    : "badge bg-primary";
+            }
+
+            if (resultsDescription) {
+                resultsDescription.textContent =
+                    "View and monitor examination results for all students.";
+            }
+
+            // Staff do not need the student's personal exam history page.
+            if (examHistoryLink) {
+                examHistoryLink.style.display = "none";
+            }
+
+            if (viewHistoryButton) {
+                viewHistoryButton.style.display = "none";
+            }
+
+            if (studentResultsSection) {
+                studentResultsSection.style.display = "none";
+            }
+
+            if (staffResultsSection) {
+                staffResultsSection.style.display = "block";
+            }
+
+            if (staffResultsTableBody) {
+                staffResultsTableBody.colSpan = 8;
+            }
+
+        } else {
+
+            if (dashboardLink) {
+                dashboardLink.href = "student-dashboard.html";
+            }
+
+            if (navbarBrand) {
+                navbarBrand.href = "student-dashboard.html";
+            }
+
+            if (backDashboardLink) {
+                backDashboardLink.href = "student-dashboard.html";
+            }
+
+            if (portalLabel) {
+                portalLabel.textContent = "STUDENT PORTAL";
+                portalLabel.className = "badge bg-primary";
+            }
+
+            if (resultsDescription) {
+                resultsDescription.textContent =
+                    "View your MCQ and CQ examination performance.";
+            }
+
+            if (studentResultsSection) {
+                studentResultsSection.style.display = "block";
+            }
+
+            if (staffResultsSection) {
+                staffResultsSection.style.display = "none";
+            }
+        }
+    }
+
+    configurePage();
+
     // Display messages
     function showMessage(message, type = "info") {
+
+        if (!resultsMessage) return;
+
         resultsMessage.textContent = message;
         resultsMessage.className = `alert alert-${type}`;
+    }
+
+    // Clear authentication and redirect
+    function handleUnauthorized() {
+
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+
+        window.location.href = "login.html";
+    }
+
+    // Common API request
+    async function apiRequest(url) {
+
+        const response = await fetch(url, {
+
+            method: "GET",
+
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 401) {
+            handleUnauthorized();
+            throw new Error("Your session has expired. Please log in again.");
+        }
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || "Unable to load examination results."
+            );
+        }
+
+        return data;
     }
 
     // Format marks
@@ -90,78 +257,107 @@ document.addEventListener("DOMContentLoaded", () => {
         return `${percentage}%`;
     }
 
-    // Format date
-    function formatDate(dateValue) {
-
-        if (!dateValue) {
-            return "Not available";
-        }
-
-        const date = new Date(dateValue);
-
-        if (Number.isNaN(date.getTime())) {
-            return "Not available";
-        }
-
-        return date.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
-    }
-
     // Create table cell safely
     function createCell(value) {
 
         const cell = document.createElement("td");
 
-        cell.textContent = value;
+        cell.textContent =
+            value === null || value === undefined
+                ? "N/A"
+                : String(value);
 
         return cell;
     }
 
-    // Get readable status
-    function getStatusLabel(exam) {
+    // Get readable result status
+    function getStatusLabel(result) {
 
-        if (exam.status === "passed") {
+        if (result.status === "passed") {
             return "Passed";
         }
 
-        if (exam.status === "failed") {
+        if (result.status === "failed") {
             return "Failed";
         }
 
-        if (exam.cqStatus === "awaiting-grading") {
+        if (result.cqStatus === "awaiting-grading") {
             return "Awaiting CQ Grading";
         }
 
-        if (exam.cqStatus === "not-submitted") {
+        if (result.cqStatus === "not-submitted") {
             return "CQ Not Submitted";
         }
 
-        if (exam.mcqStatus === "in-progress") {
+        if (result.mcqStatus === "in-progress") {
             return "MCQ In Progress";
+        }
+
+        if (result.mcqStatus === "not-started") {
+            return "MCQ Not Started";
         }
 
         return "Pending";
     }
 
-    // Display all examination results
-    function displayResults(results) {
+    // Create result status badge
+    function createStatusBadge(result) {
+
+        const badge = document.createElement("span");
+
+        badge.className = "badge";
+
+        if (result.status === "passed") {
+
+            badge.classList.add("bg-success");
+
+        } else if (result.status === "failed") {
+
+            badge.classList.add("bg-danger");
+
+        } else {
+
+            badge.classList.add("bg-warning", "text-dark");
+        }
+
+        badge.textContent = getStatusLabel(result);
+
+        return badge;
+    }
+
+    // Display empty table message
+    function displayEmptyRow(tableBody, columnCount, message) {
+
+        tableBody.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = columnCount;
+        cell.className = "text-center text-muted py-4";
+        cell.textContent = message;
+
+        row.appendChild(cell);
+        tableBody.appendChild(row);
+    }
+
+    // ==========================================
+    // STUDENT RESULTS
+    // ==========================================
+
+    function displayStudentResults(results) {
+
+        if (!resultsTableBody) return;
 
         resultsTableBody.replaceChildren();
 
         if (!Array.isArray(results) || results.length === 0) {
 
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
-
-            cell.colSpan = 6;
-            cell.className = "text-center text-muted py-4";
-            cell.textContent = "No examination results available yet.";
-
-            row.appendChild(cell);
-            resultsTableBody.appendChild(row);
+            displayEmptyRow(
+                resultsTableBody,
+                6,
+                "No examination results available yet."
+            );
 
             return;
         }
@@ -209,34 +405,17 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             const statusCell = document.createElement("td");
-            const badge = document.createElement("span");
 
-            badge.className = "badge";
+            statusCell.appendChild(createStatusBadge(exam));
 
-            if (exam.status === "passed") {
-
-                badge.classList.add("bg-success");
-
-            } else if (exam.status === "failed") {
-
-                badge.classList.add("bg-danger");
-
-            } else {
-
-                badge.classList.add("bg-warning", "text-dark");
-            }
-
-            badge.textContent = getStatusLabel(exam);
-
-            statusCell.appendChild(badge);
             row.appendChild(statusCell);
 
             resultsTableBody.appendChild(row);
         });
     }
 
-    // Update summary cards
-    function updateSummary(results) {
+    // Update student summary
+    function updateStudentSummary(results) {
 
         const completedResults = results.filter((exam) => {
 
@@ -253,65 +432,46 @@ document.addEventListener("DOMContentLoaded", () => {
         const average = completedResults.length > 0
 
             ? completedResults.reduce((total, exam) => {
+
                 return total + Number(exam.percentage || 0);
+
             }, 0) / completedResults.length
 
             : 0;
 
-        completedCount.textContent = completedResults.length;
+        if (completedCount) {
+            completedCount.textContent = completedResults.length;
+        }
 
-        averageScore.textContent = `${average.toFixed(2)}%`;
+        if (averageScore) {
+            averageScore.textContent = `${average.toFixed(2)}%`;
+        }
 
-        passedCount.textContent = passedResults.length;
+        if (passedCount) {
+            passedCount.textContent = passedResults.length;
+        }
     }
 
-    // Load examination results
-    async function loadResults() {
+    // Load student results
+    async function loadStudentResults() {
 
         showMessage("Loading your examination results...", "info");
 
         try {
 
-            const response = await fetch(API_URL, {
-
-                method: "GET",
-
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-            const data = await response.json().catch(() => ({}));
-
-            if (!response.ok || !data.success) {
-
-                if (response.status === 401) {
-
-                    localStorage.removeItem("token");
-                    localStorage.removeItem("user");
-
-                    sessionStorage.removeItem("token");
-                    sessionStorage.removeItem("user");
-
-                    window.location.href = "login.html";
-
-                    return;
-                }
-
-                throw new Error(
-                    data.message || "Unable to load examination results."
-                );
-            }
+            const data = await apiRequest(STUDENT_RESULTS_URL);
 
             allResults = Array.isArray(data.history)
                 ? data.history
                 : [];
 
-            displayResults(allResults);
+            displayStudentResults(allResults);
 
-            updateSummary(allResults);
+            updateStudentSummary(allResults);
 
-            downloadPDFButton.disabled = allResults.length === 0;
+            if (downloadPDFButton) {
+                downloadPDFButton.disabled = allResults.length === 0;
+            }
 
             showMessage(
                 "Your examination results have been loaded successfully.",
@@ -320,27 +480,279 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            console.error("Results loading error:", error);
+            console.error("Student results loading error:", error);
+
+            if (error.message.includes("session has expired")) {
+                return;
+            }
 
             showMessage(error.message, "danger");
 
-            resultsTableBody.replaceChildren();
+            displayEmptyRow(
+                resultsTableBody,
+                6,
+                "Failed to load examination results."
+            );
 
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
-
-            cell.colSpan = 6;
-            cell.className = "text-center text-danger";
-            cell.textContent = "Failed to load examination results.";
-
-            row.appendChild(cell);
-            resultsTableBody.appendChild(row);
-
-            downloadPDFButton.disabled = true;
+            if (downloadPDFButton) {
+                downloadPDFButton.disabled = true;
+            }
         }
     }
 
-    // Download examination results as PDF
+    // ==========================================
+    // ADMIN AND TEACHER RESULTS
+    // ==========================================
+
+    // Load examination filter options
+    function populateExamFilter(results) {
+
+        if (!examFilter) return;
+
+        const selectedValue = examFilter.value || "all";
+
+        const exams = new Map();
+
+        results.forEach((result) => {
+
+            if (result.exam && result.exam.id) {
+
+                exams.set(
+                    String(result.exam.id),
+                    result.exam.title || "Untitled Examination"
+                );
+            }
+        });
+
+        examFilter.replaceChildren();
+
+        const allOption = document.createElement("option");
+
+        allOption.value = "all";
+        allOption.textContent = "All Examinations";
+
+        examFilter.appendChild(allOption);
+
+        const sortedExams = Array.from(exams.entries()).sort((a, b) => {
+            return a[1].localeCompare(b[1]);
+        });
+
+        sortedExams.forEach(([id, title]) => {
+
+            const option = document.createElement("option");
+
+            option.value = id;
+            option.textContent = title;
+
+            examFilter.appendChild(option);
+        });
+
+        if (exams.has(selectedValue)) {
+            examFilter.value = selectedValue;
+        } else {
+            examFilter.value = "all";
+        }
+    }
+
+    // Filter results
+    function getFilteredStaffResults() {
+
+        const selectedExam = examFilter
+            ? examFilter.value
+            : "all";
+
+        const searchTerm = studentSearch
+            ? studentSearch.value.trim().toLowerCase()
+            : "";
+
+        return allResults.filter((result) => {
+
+            const examMatches =
+                selectedExam === "all" ||
+                String(result.exam?.id) === selectedExam;
+
+            const student = result.student || {};
+
+            const studentMatches =
+                !searchTerm ||
+                String(student.name || "").toLowerCase().includes(searchTerm) ||
+                String(student.studentId || "").toLowerCase().includes(searchTerm) ||
+                String(student.email || "").toLowerCase().includes(searchTerm);
+
+            return examMatches && studentMatches;
+        });
+    }
+
+    // Display staff results
+    function displayStaffResults(results) {
+
+        if (!staffResultsTableBody) return;
+
+        staffResultsTableBody.replaceChildren();
+
+        if (!Array.isArray(results) || results.length === 0) {
+
+            displayEmptyRow(
+                staffResultsTableBody,
+                8,
+                "No student results match your selection."
+            );
+
+            return;
+        }
+
+        results.forEach((result) => {
+
+            const row = document.createElement("tr");
+
+            const student = result.student || {};
+            const exam = result.exam || {};
+
+            row.appendChild(
+                createCell(student.name || "Unknown Student")
+            );
+
+            row.appendChild(
+                createCell(student.studentId || "N/A")
+            );
+
+            row.appendChild(
+                createCell(exam.title || "Untitled Examination")
+            );
+
+            row.appendChild(
+                createCell(
+                    formatMarks(
+                        result.mcqMarksObtained,
+                        result.mcqTotalPossibleMarks,
+                        result.mcqStatus
+                    )
+                )
+            );
+
+            row.appendChild(
+                createCell(
+                    formatMarks(
+                        result.cqMarksObtained,
+                        result.cqTotalPossibleMarks,
+                        result.cqStatus
+                    )
+                )
+            );
+
+            row.appendChild(
+                createCell(
+                    formatMarks(
+                        result.totalMarksObtained,
+                        exam.totalMarks,
+                        result.status === "pending" ? "pending" : null
+                    )
+                )
+            );
+
+            row.appendChild(
+                createCell(formatPercentage(result.percentage))
+            );
+
+            const statusCell = document.createElement("td");
+
+            statusCell.appendChild(createStatusBadge(result));
+
+            row.appendChild(statusCell);
+
+            staffResultsTableBody.appendChild(row);
+        });
+    }
+
+    // Update staff summary cards
+    function updateStaffSummary(results) {
+
+        const passed = results.filter((result) => {
+            return result.status === "passed";
+        });
+
+        const failed = results.filter((result) => {
+            return result.status === "failed";
+        });
+
+        if (staffTotalCount) {
+            staffTotalCount.textContent = results.length;
+        }
+
+        if (staffPassedCount) {
+            staffPassedCount.textContent = passed.length;
+        }
+
+        if (staffFailedCount) {
+            staffFailedCount.textContent = failed.length;
+        }
+    }
+
+    // Apply filters and refresh the staff table
+    function applyStaffFilters() {
+
+        const filteredResults = getFilteredStaffResults();
+
+        displayStaffResults(filteredResults);
+
+        updateStaffSummary(filteredResults);
+    }
+
+    // Load all student results for Admin/Teacher
+    async function loadStaffResults() {
+
+        showMessage("Loading all student examination results...", "info");
+
+        try {
+
+            const data = await apiRequest(STAFF_RESULTS_URL);
+
+            allResults = Array.isArray(data.results)
+                ? data.results
+                : [];
+
+            populateExamFilter(allResults);
+
+            applyStaffFilters();
+
+            showMessage(
+                "All student examination results have been loaded successfully.",
+                "success"
+            );
+
+        } catch (error) {
+
+            console.error("Staff results loading error:", error);
+
+            if (error.message.includes("session has expired")) {
+                return;
+            }
+
+            showMessage(error.message, "danger");
+
+            displayEmptyRow(
+                staffResultsTableBody,
+                8,
+                "Failed to load student examination results."
+            );
+
+            updateStaffSummary([]);
+        }
+    }
+
+    // Staff filter events
+    if (examFilter) {
+        examFilter.addEventListener("change", applyStaffFilters);
+    }
+
+    if (studentSearch) {
+        studentSearch.addEventListener("input", applyStaffFilters);
+    }
+
+    // ==========================================
+    // STUDENT PDF DOWNLOAD
+    // ==========================================
+
     function downloadResultsPDF() {
 
         if (allResults.length === 0) {
@@ -359,14 +771,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const doc = new jsPDF();
 
-            // PDF heading
             doc.setFontSize(20);
             doc.text("ExamPortal", 14, 20);
 
             doc.setFontSize(15);
             doc.text("Student Examination Results", 14, 30);
 
-            // Student information
             doc.setFontSize(10);
 
             doc.text(
@@ -393,7 +803,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 61
             );
 
-            // Summary information
             const completed = allResults.filter((exam) => {
                 return ["passed", "failed"].includes(exam.status);
             });
@@ -403,9 +812,11 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             const average = completed.length > 0
+
                 ? completed.reduce((total, exam) => {
                     return total + Number(exam.percentage || 0);
                 }, 0) / completed.length
+
                 : 0;
 
             doc.setFontSize(11);
@@ -428,10 +839,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 86
             );
 
-            // Examination results table
             const tableRows = allResults.map((exam) => {
 
                 return [
+
                     exam.exam || "Untitled Examination",
 
                     formatMarks(
@@ -495,7 +906,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
 
-            // Footer
             const pageCount = doc.internal.getNumberOfPages();
 
             for (let i = 1; i <= pageCount; i++) {
@@ -511,7 +921,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            // Generate filename
             const safeStudentName = String(user.name || "student")
                 .replace(/[^a-z0-9_-]/gi, "_");
 
@@ -525,13 +934,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // PDF download event
-    downloadPDFButton.addEventListener(
-        "click",
-        downloadResultsPDF
-    );
+    if (downloadPDFButton) {
 
-    // Load results when page opens
-    loadResults();
+        downloadPDFButton.addEventListener(
+            "click",
+            downloadResultsPDF
+        );
+    }
+
+    // ==========================================
+    // INITIAL PAGE LOAD
+    // ==========================================
+
+    if (user.role === "student") {
+
+        loadStudentResults();
+
+    } else {
+
+        loadStaffResults();
+    }
 
 });

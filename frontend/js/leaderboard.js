@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const leaderboardMessage = document.getElementById("leaderboardMessage");
     const logoutButton = document.getElementById("logoutButton");
     const dashboardLink = document.getElementById("dashboardLink");
+    const portalLabel = document.getElementById("portalLabel");
 
     const API_URL = "https://online-examination-backend-819n.onrender.com/api/leaderboard";
 
@@ -33,18 +34,39 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
     } catch (error) {
+        localStorage.removeItem("token");
         localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
         sessionStorage.removeItem("user");
+
         window.location.href = "login.html";
         return;
     }
 
-    // Set the correct dashboard link for each role
-    if (dashboardLink) {
-        if (user.role === "teacher" || user.role === "admin") {
+    // Configure navigation and portal label according to user role.
+    if (user.role === "admin") {
+        if (dashboardLink) {
+            dashboardLink.href = "admin-dashboard.html";
+        }
+
+        if (portalLabel) {
+            portalLabel.textContent = "ADMIN PORTAL";
+        }
+    } else if (user.role === "teacher") {
+        if (dashboardLink) {
             dashboardLink.href = "teacher-dashboard.html";
-        } else {
+        }
+
+        if (portalLabel) {
+            portalLabel.textContent = "TEACHER PORTAL";
+        }
+    } else {
+        if (dashboardLink) {
             dashboardLink.href = "student-dashboard.html";
+        }
+
+        if (portalLabel) {
+            portalLabel.textContent = "STUDENT PERFORMANCE";
         }
     }
 
@@ -127,8 +149,9 @@ document.addEventListener("DOMContentLoaded", () => {
             row.appendChild(createCell(student.examsCompleted));
 
             // Average score
+            const averageScore = Number(student.averageScore);
             const scoreCell = createCell(
-                `${Number(student.averageScore).toFixed(2)}%`
+                `${Number.isFinite(averageScore) ? averageScore.toFixed(2) : "0.00"}%`
             );
 
             if (student.rank <= 3) {

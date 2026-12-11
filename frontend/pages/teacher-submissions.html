@@ -15,15 +15,26 @@
     <header class="main-header">
         <nav class="navbar">
             <div class="container">
+
                 <a href="../index.html" class="navbar-brand">
                     <span class="brand-icon">E</span>
                     <span class="brand-name">ExamPortal</span>
                 </a>
 
                 <div class="nav-actions">
-                    <a href="teacher-dashboard.html" class="btn-login">Dashboard</a>
-                    <a href="#" class="btn-login" id="logoutButton">Log Out</a>
+
+                    <span id="teacherName">User</span>
+
+                    <a href="teacher-dashboard.html" class="btn-login" id="dashboardLink">
+                        Dashboard
+                    </a>
+
+                    <a href="login.html" class="btn-login" id="logoutButton">
+                        Log Out
+                    </a>
+
                 </div>
+
             </div>
         </nav>
     </header>
@@ -31,34 +42,59 @@
     <main class="container py-5">
 
         <div class="dashboard-heading">
-            <span class="section-label">TEACHER PORTAL</span>
+
+            <span class="section-label" id="portalLabel">TEACHER PORTAL</span>
+
             <h2>CQ Submissions</h2>
+
             <p>Review student answer PDFs, download submissions, and award marks.</p>
+
+        </div>
+
+        <div class="mb-4">
+            <a href="teacher-dashboard.html" id="backDashboardLink" class="btn btn-outline-secondary">
+                &larr; Back to Dashboard
+            </a>
         </div>
 
         <div id="pageMessage" class="mb-3"></div>
 
         <section class="dashboard-panel mt-4">
+
             <div class="panel-heading">
                 <h4>Select Examination</h4>
             </div>
 
             <div class="p-3">
-                <label for="examSelect" class="form-label">Your Examinations</label>
+
+                <label for="examSelect" class="form-label">
+                    Your Examinations
+                </label>
+
                 <select id="examSelect" class="form-select">
                     <option value="">Loading examinations...</option>
                 </select>
+
             </div>
+
         </section>
 
         <section class="dashboard-panel mt-4">
+
             <div class="panel-heading">
+
                 <h4>Student Submissions</h4>
-                <span id="submissionCount" class="text-muted">0 submissions</span>
+
+                <span id="submissionCount" class="text-muted">
+                    0 submissions
+                </span>
+
             </div>
 
             <div class="table-responsive p-3">
+
                 <table class="table align-middle">
+
                     <thead>
                         <tr>
                             <th>Student</th>
@@ -77,8 +113,11 @@
                             </td>
                         </tr>
                     </tbody>
+
                 </table>
+
             </div>
+
         </section>
 
     </main>
