@@ -21,7 +21,6 @@ const getAllUsers = async (req, res) => {
             count: users.length,
             users,
         });
-
     } catch (error) {
         console.error("Get users error:", error);
 
@@ -127,7 +126,6 @@ const createUser = async (req, res) => {
                 isActive: user.isActive,
             },
         });
-
     } catch (error) {
         console.error("Create user error:", error);
 
@@ -185,7 +183,6 @@ const updateUserStatus = async (req, res) => {
                 isActive: user.isActive,
             },
         });
-
     } catch (error) {
         console.error("Update user status error:", error);
 
@@ -254,7 +251,6 @@ const deleteUser = async (req, res) => {
             success: true,
             message: "User account deleted successfully.",
         });
-
     } catch (error) {
         console.error("Delete user error:", error);
 
@@ -310,7 +306,6 @@ const getRegistrationSettings = async (req, res) => {
                 ),
             },
         });
-
     } catch (error) {
         console.error("Get registration settings error:", error);
 
@@ -340,7 +335,8 @@ const updateRegistrationSettings = async (req, res) => {
             ) {
                 return res.status(400).json({
                     success: false,
-                    message: "Maximum students must be a non-negative whole number.",
+                    message:
+                        "Maximum students must be a non-negative whole number.",
                 });
             }
 
@@ -366,7 +362,8 @@ const updateRegistrationSettings = async (req, res) => {
             ) {
                 return res.status(400).json({
                     success: false,
-                    message: "Maximum teachers must be a non-negative whole number.",
+                    message:
+                        "Maximum teachers must be a non-negative whole number.",
                 });
             }
 
@@ -392,27 +389,27 @@ const updateRegistrationSettings = async (req, res) => {
             });
         }
 
-        await SystemSetting.findOneAndUpdate(
-            { key: "main" },
-            {
-                $set: updates,
-                $setOnInsert: {
-                    key: "main",
-                    maxStudents: 500,
-                    studentRegistrationOpen: true,
-                    maxTeachers: 50,
-                    teacherRegistrationOpen: true,
-                },
-            },
-            {
-                upsert: true,
-                new: true,
-                runValidators: true,
-            }
-        );
+        // Find the existing settings document.
+        // Create it with defaults if it does not exist.
+        let settings = await SystemSetting.findOne({ key: "main" });
+
+        if (!settings) {
+            settings = new SystemSetting({
+                key: "main",
+                maxStudents: 500,
+                studentRegistrationOpen: true,
+                maxTeachers: 50,
+                teacherRegistrationOpen: true,
+            });
+        }
+
+        // Apply only the fields supplied by Admin.
+        Object.assign(settings, updates);
+
+        // Save without conflicting MongoDB update operators.
+        await settings.save();
 
         return getRegistrationSettings(req, res);
-
     } catch (error) {
         console.error("Update registration settings error:", error);
 

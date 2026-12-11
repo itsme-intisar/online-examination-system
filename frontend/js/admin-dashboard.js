@@ -1,4 +1,3 @@
-
 const API_URL = "https://online-examination-backend-819n.onrender.com/api";
 
 document.addEventListener("DOMContentLoaded", function () {
