@@ -33,7 +33,7 @@
         <div class="dashboard-heading">
             <span class="section-label">EXAM ADMINISTRATION</span>
             <h1>Exam Management</h1>
-            <p>Create, organize, and monitor examinations.</p>
+            <p>Create examinations and manage their questions.</p>
         </div>
 
         <div id="pageMessage" class="mb-3"></div>
@@ -43,14 +43,15 @@
             <div class="panel-heading">
                 <h4>All Examinations</h4>
 
-                <button class="btn-register" type="button" data-bs-toggle="collapse" data-bs-target="#createExamForm">
+                <button class="btn-register" type="button" data-bs-toggle="collapse" data-bs-target="#createExamForm"
+                    id="createExamToggle">
                     Create Exam
                 </button>
             </div>
 
             <div class="collapse p-4" id="createExamForm">
 
-                <h5 class="mb-3">Create a New Examination</h5>
+                <h5 class="mb-3" id="examFormHeading">Create a New Examination</h5>
 
                 <form id="examForm">
 
@@ -99,11 +100,18 @@
                     </div>
 
                     <button type="submit" class="btn-register" id="submitExamButton">
-                        Save Examination
+                        Save & Add Questions
+                    </button>
+
+                    <button type="button" class="btn btn-secondary ms-2" id="cancelEditButton" style="display: none;">
+                        Cancel Editing
                     </button>
 
                 </form>
             </div>
+
+            <!-- The question editor appears here after an exam is created. -->
+            <div id="questionWorkflow" class="p-4" style="display: none;"></div>
 
             <div class="table-responsive p-3">
                 <table class="table align-middle">
