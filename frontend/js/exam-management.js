@@ -1,13 +1,18 @@
+
 const API_URL = "https://online-examination-backend-819n.onrender.com/api";
 
 document.addEventListener("DOMContentLoaded", function () {
-    const examForm = document.getElementById("examForm");
     const examTableBody = document.getElementById("examTableBody");
     const pageMessage = document.getElementById("pageMessage");
-    const submitExamButton = document.getElementById("submitExamButton");
+    const examForm = document.getElementById("examForm");
+    const editExamPanel = document.getElementById("editExamPanel");
+    const fullEditFields = document.getElementById("fullEditFields");
+    const examSearch = document.getElementById("examSearch");
+    const refreshExamsButton = document.getElementById("refreshExamsButton");
     const cancelEditButton = document.getElementById("cancelEditButton");
+    const submitExamButton = document.getElementById("submitExamButton");
     const logoutButton = document.getElementById("logoutButton");
-    const questionWorkflow = document.getElementById("questionWorkflow");
+    const dashboardLink = document.getElementById("dashboardLink");
 
     const token =
         localStorage.getItem("token") ||
@@ -36,17 +41,24 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    if (user.role === "admin") {
+        dashboardLink.href = "admin-dashboard.html";
+    }
+
+    let allExams = [];
     let editingExamId = null;
-    let editingPublishedExam = false;
-    let activeQuestionExam = null;
-    let editingQuestionId = null;
-    let currentQuestions = [];
+    let editingExamStatus = null;
+
+    // --------------------------------------------------
+    // AUTHENTICATION
+    // --------------------------------------------------
 
     function logout() {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
         sessionStorage.removeItem("token");
         sessionStorage.removeItem("user");
+
         window.location.href = "login.html";
     }
 
@@ -55,9 +67,14 @@ document.addEventListener("DOMContentLoaded", function () {
         logout();
     });
 
+    // --------------------------------------------------
+    // COMMON HELPERS
+    // --------------------------------------------------
+
     function showMessage(message, type) {
         pageMessage.textContent = message;
         pageMessage.className = `alert alert-${type} mb-3`;
+
         pageMessage.scrollIntoView({
             behavior: "smooth",
             block: "nearest"
@@ -96,6 +113,24 @@ document.addEventListener("DOMContentLoaded", function () {
         return data;
     }
 
+    function getCreatorId(exam) {
+        const creator = exam.createdBy;
+
+        if (creator && typeof creator === "object") {
+            return String(creator._id || creator.id || "");
+        }
+
+        return String(creator || "");
+    }
+
+    function canDeleteExam(exam) {
+        if (user.role === "admin") {
+            return true;
+        }
+
+        return getCreatorId(exam) === String(user._id || user.id || "");
+    }
+
     function formatDate(dateValue) {
         if (!dateValue) {
             return "Not available";
@@ -110,115 +145,45 @@ document.addEventListener("DOMContentLoaded", function () {
         return date.toLocaleString();
     }
 
-    function formatDateTimeLocal(dateValue) {
+    function formatDateForInput(dateValue) {
+        if (!dateValue) {
+            return "";
+        }
+
         const date = new Date(dateValue);
 
         if (Number.isNaN(date.getTime())) {
             return "";
         }
 
-        const timezoneOffset = date.getTimezoneOffset();
+        const localDate = new Date(
+            date.getTime() - date.getTimezoneOffset() * 60000
+        );
 
-        return new Date(date.getTime() - timezoneOffset * 60000)
-            .toISOString()
-            .slice(0, 16);
+        return localDate.toISOString().slice(0, 16);
     }
 
-    function getCreatorId(exam) {
-        if (!exam || !exam.createdBy) {
-            return "";
-        }
-
-        if (typeof exam.createdBy === "object") {
-            return String(exam.createdBy._id || "");
-        }
-
-        return String(exam.createdBy);
-    }
-
-    function canDeleteExam(exam) {
-        if (user.role === "admin") {
-            return true;
-        }
-
-        return getCreatorId(exam) === String(user._id || user.id || "");
-    }
+    // --------------------------------------------------
+    // LOAD EXAMINATIONS
+    // --------------------------------------------------
 
     async function loadExams() {
+        examTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center">
+                    Loading examinations...
+                </td>
+            </tr>
+        `;
+
+        refreshExamsButton.disabled = true;
+
         try {
             const data = await apiRequest(`${API_URL}/exams`);
 
-            if (!data.exams || data.exams.length === 0) {
-                examTableBody.innerHTML = `
-                    <tr>
-                        <td colspan="6" class="text-center">
-                            No examinations found. Create your first examination.
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
+            allExams = data.exams || [];
 
-            examTableBody.innerHTML = data.exams.map(function (exam) {
-                const statusClass =
-                    exam.status === "published"
-                        ? "success"
-                        : exam.status === "completed"
-                            ? "primary"
-                            : "secondary";
-
-                const deleteButton = canDeleteExam(exam)
-                    ? `
-                        <button
-                            class="btn btn-sm btn-danger delete-button"
-                            data-id="${escapeHTML(exam._id)}">
-                            Delete
-                        </button>
-                    `
-                    : "";
-
-                const publishButton = exam.status === "draft"
-                    ? `
-                        <button
-                            class="btn btn-sm btn-success publish-button"
-                            data-id="${escapeHTML(exam._id)}">
-                            Publish
-                        </button>
-                    `
-                    : "";
-
-                return `
-                    <tr>
-                        <td>${escapeHTML(exam.title)}</td>
-                        <td>${escapeHTML(formatDate(exam.startTime))}</td>
-                        <td>${escapeHTML(exam.duration)} minutes</td>
-                        <td>${escapeHTML(exam.totalMarks)}</td>
-                        <td>
-                            <span class="badge bg-${statusClass}">
-                                ${escapeHTML(exam.status)}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="d-flex flex-wrap gap-2">
-                                <a
-                                    href="exam-details.html?examId=${encodeURIComponent(exam._id)}"
-                                    class="btn btn-sm btn-primary">
-                                    View Details
-                                </a>
-
-                                <button
-                                    class="btn btn-sm btn-warning edit-button"
-                                    data-id="${escapeHTML(exam._id)}">
-                                    ${exam.status === "published" ? "Rename" : "Edit"}
-                                </button>
-
-                                ${publishButton}
-                                ${deleteButton}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join("");
+            displayExams();
 
         } catch (error) {
             examTableBody.innerHTML = `
@@ -229,944 +194,259 @@ document.addEventListener("DOMContentLoaded", function () {
                 </tr>
             `;
 
-            showMessage(error.message, "danger");
+        } finally {
+            refreshExamsButton.disabled = false;
         }
     }
 
-    function resetExamForm() {
-        examForm.reset();
+    function displayExams() {
+        const searchTerm = examSearch.value.trim().toLowerCase();
 
-        editingExamId = null;
-        editingPublishedExam = false;
-
-        submitExamButton.textContent = "Save & Add Questions";
-        cancelEditButton.style.display = "none";
-        submitExamButton.disabled = false;
-
-        document.getElementById("examFormHeading").textContent =
-            "Create a New Examination";
-
-        setPublishedFormMode(false);
-
-        const formCollapse = document.getElementById("createExamForm");
-
-        if (formCollapse) {
-            bootstrap.Collapse.getOrCreateInstance(formCollapse).hide();
-        }
-    }
-
-    function setPublishedFormMode(isPublished) {
-        const fields = [
-            "description",
-            "instructions",
-            "duration",
-            "totalMarks",
-            "passingMarks",
-            "startTime",
-            "endTime"
-        ];
-
-        fields.forEach(function (fieldId) {
-            const field = document.getElementById(fieldId);
-
-            if (field) {
-                field.disabled = isPublished;
-            }
+        const filteredExams = allExams.filter(function (exam) {
+            return String(exam.title || "")
+                .toLowerCase()
+                .includes(searchTerm);
         });
 
-        const titleField = document.getElementById("title");
+        if (filteredExams.length === 0) {
+            examTableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center">
+                        No examinations found.
+                    </td>
+                </tr>
+            `;
 
-        if (titleField) {
-            titleField.disabled = false;
+            return;
         }
+
+        examTableBody.innerHTML = filteredExams.map(function (exam) {
+            const isPublished = exam.status === "published";
+            const canDelete = canDeleteExam(exam);
+
+            return `
+                <tr>
+
+                    <td>
+                        <strong>${escapeHTML(exam.title)}</strong>
+                    </td>
+
+                    <td>
+                        ${escapeHTML(formatDate(exam.startTime))}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(exam.duration)} minutes
+                    </td>
+
+                    <td>
+                        ${escapeHTML(exam.totalMarks)}
+                    </td>
+
+                    <td>
+                        <span class="badge ${isPublished ? "bg-success" : "bg-secondary"}">
+                            ${isPublished ? "Published" : "Draft"}
+                        </span>
+                    </td>
+
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <a
+                                href="exam-details.html?examId=${encodeURIComponent(exam._id)}"
+                                class="btn btn-sm btn-info text-white">
+                                View Details
+                            </a>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-warning edit-exam-button"
+                                data-id="${escapeHTML(exam._id)}">
+                                ${isPublished ? "Rename" : "Edit"}
+                            </button>
+
+                            ${!isPublished
+                    ? `
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-success publish-exam-button"
+                                        data-id="${escapeHTML(exam._id)}">
+                                        Publish
+                                    </button>
+                                `
+                    : ""
+                }
+
+                            ${canDelete
+                    ? `
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-danger delete-exam-button"
+                                        data-id="${escapeHTML(exam._id)}">
+                                        Delete
+                                    </button>
+                                `
+                    : ""
+                }
+
+                        </div>
+                    </td>
+
+                </tr>
+            `;
+        }).join("");
+
+        attachExamActionListeners();
     }
 
-    function fillExamForm(exam) {
-        document.getElementById("title").value = exam.title || "";
-        document.getElementById("description").value = exam.description || "";
-        document.getElementById("instructions").value = exam.instructions || "";
-        document.getElementById("duration").value = exam.duration ?? "";
-        document.getElementById("totalMarks").value = exam.totalMarks ?? "";
-        document.getElementById("passingMarks").value = exam.passingMarks ?? "";
+    function attachExamActionListeners() {
+        document.querySelectorAll(".edit-exam-button")
+            .forEach(function (button) {
+                button.addEventListener("click", function () {
+                    editExam(button.dataset.id);
+                });
+            });
 
-        document.getElementById("startTime").value =
-            formatDateTimeLocal(exam.startTime);
+        document.querySelectorAll(".publish-exam-button")
+            .forEach(function (button) {
+                button.addEventListener("click", function () {
+                    publishExam(button.dataset.id, button);
+                });
+            });
 
-        document.getElementById("endTime").value =
-            formatDateTimeLocal(exam.endTime);
+        document.querySelectorAll(".delete-exam-button")
+            .forEach(function (button) {
+                button.addEventListener("click", function () {
+                    deleteExam(button.dataset.id, button);
+                });
+            });
     }
 
-    async function editExam(examId, editButton) {
+    // --------------------------------------------------
+    // EDIT OR RENAME EXAMINATION
+    // --------------------------------------------------
+
+    async function editExam(examId) {
         try {
-            editButton.disabled = true;
-            editButton.textContent = "Loading...";
-
             const data = await apiRequest(
                 `${API_URL}/exams/${encodeURIComponent(examId)}`
             );
 
-            if (!data.exam) {
-                throw new Error("Examination information was not found.");
+            const exam = data.exam;
+
+            if (!exam) {
+                throw new Error("Examination not found.");
             }
 
-            const exam = data.exam;
+            editingExamId = examId;
+            editingExamStatus = exam.status;
+
+            document.getElementById("title").value = exam.title || "";
+
             const isPublished = exam.status === "published";
 
-            editingExamId = examId;
-            editingPublishedExam = isPublished;
-
-            fillExamForm(exam);
-            setPublishedFormMode(isPublished);
-
-            submitExamButton.textContent = isPublished
-                ? "Save New Exam Name"
-                : "Save Changes";
-
-            cancelEditButton.style.display = "inline-block";
+            fullEditFields.style.display = isPublished ? "none" : "block";
 
             document.getElementById("examFormHeading").textContent =
-                isPublished
-                    ? "Rename Published Examination"
-                    : "Edit Examination Details";
+                isPublished ? "Rename Published Examination" : "Edit Examination";
 
-            const formCollapse = document.getElementById("createExamForm");
+            document.getElementById("description").value =
+                exam.description || "";
 
-            bootstrap.Collapse.getOrCreateInstance(formCollapse).show();
+            document.getElementById("instructions").value =
+                exam.instructions || "";
 
-            showMessage(
-                isPublished
-                    ? "You can change the name of this published examination. Other details cannot be changed."
-                    : "You are editing an examination. Make your changes and click Save Changes.",
-                "info"
-            );
+            document.getElementById("duration").value =
+                exam.duration ?? "";
 
-            examForm.scrollIntoView({
+            document.getElementById("totalMarks").value =
+                exam.totalMarks ?? "";
+
+            document.getElementById("passingMarks").value =
+                exam.passingMarks ?? "";
+
+            document.getElementById("startTime").value =
+                formatDateForInput(exam.startTime);
+
+            document.getElementById("endTime").value =
+                formatDateForInput(exam.endTime);
+
+            submitExamButton.textContent =
+                isPublished ? "Save New Exam Name" : "Save Changes";
+
+            editExamPanel.style.display = "block";
+
+            editExamPanel.scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
 
         } catch (error) {
             showMessage(error.message, "danger");
-        } finally {
-            editButton.disabled = false;
-            editButton.textContent = "Edit";
         }
     }
-
-    async function deleteExam(examId, deleteButton) {
-        const confirmed = confirm(
-            "Are you sure you want to delete this examination?\n\n" +
-            "This action cannot be undone. Its questions will also be deleted.\n\n" +
-            "Examinations with student attempts or submissions cannot be deleted."
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        deleteButton.disabled = true;
-        deleteButton.textContent = "Deleting...";
-
-        try {
-            const data = await apiRequest(
-                `${API_URL}/exams/${encodeURIComponent(examId)}`,
-                { method: "DELETE" }
-            );
-
-            if (editingExamId === examId) {
-                resetExamForm();
-            }
-
-            if (activeQuestionExam?._id === examId) {
-                closeQuestionWorkflow();
-            }
-
-            showMessage(
-                data.message || "Examination deleted successfully!",
-                "success"
-            );
-
-            await loadExams();
-
-        } catch (error) {
-            showMessage(error.message, "danger");
-            deleteButton.disabled = false;
-            deleteButton.textContent = "Delete";
-        }
-    }
-
-    // --------------------------------------------------
-    // QUESTION WORKFLOW
-    // --------------------------------------------------
-
-    function closeQuestionWorkflow() {
-        activeQuestionExam = null;
-        editingQuestionId = null;
-        currentQuestions = [];
-        questionWorkflow.innerHTML = "";
-        questionWorkflow.style.display = "none";
-    }
-
-    function renderQuestionWorkflow() {
-        if (!activeQuestionExam) {
-            return;
-        }
-
-        const totalMarks = Number(activeQuestionExam.totalMarks);
-
-        const questionMarks = currentQuestions.reduce(
-            (sum, question) => sum + Number(question.marks || 0),
-            0
-        );
-
-        const remainingMarks = totalMarks - questionMarks;
-        const marksMatch = questionMarks === totalMarks;
-        const isPublished = activeQuestionExam.status === "published";
-
-        questionWorkflow.style.display = "block";
-
-        questionWorkflow.innerHTML = `
-            <div class="border rounded p-3 p-md-4 bg-light">
-
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
-                    <div>
-                        <span class="badge bg-success mb-2">EXAM SAVED</span>
-                        <h4 class="mb-1">Add Examination Questions</h4>
-                        <h5 class="text-primary mb-1">
-                            ${escapeHTML(activeQuestionExam.title)}
-                        </h5>
-                        <p class="text-muted mb-0">
-                            Add your MCQ and CQ questions below.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        id="closeQuestionWorkflowButton">
-                        Close
-                    </button>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-body">
-                                <small class="text-muted">Total Exam Marks</small>
-                                <h3 class="mb-0">${totalMarks}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-body">
-                                <small class="text-muted">Question Marks Added</small>
-                                <h3 class="mb-0">${questionMarks}</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <div class="card-body">
-                                <small class="text-muted">Remaining Marks</small>
-                                <h3 class="mb-0 ${remainingMarks < 0 ? "text-danger" : ""}">
-                                    ${remainingMarks}
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="alert ${marksMatch ? "alert-success" : "alert-info"}">
-                    ${marksMatch
-                ? "All marks match the examination total. You can publish this examination."
-                : remainingMarks > 0
-                    ? `You still need to add ${remainingMarks} mark(s) to match the examination total.`
-                    : "Your question marks exceed the examination total. Please adjust the marks."
-            }
-                </div>
-
-                ${isPublished
-                ? `
-                    <div class="alert alert-success">
-                        This examination has already been published.
-                    </div>
-                `
-                : `
-                    <form id="questionForm" class="bg-white border rounded p-3 mb-4">
-
-                        <h5 class="mb-3" id="questionFormHeading">
-                            Add a Question
-                        </h5>
-
-                        <div class="mb-3">
-                            <label for="questionType" class="form-label">
-                                Question Type *
-                            </label>
-                            <select class="form-select" id="questionType" required>
-                                <option value="mcq">MCQ</option>
-                                <option value="cq">CQ</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="questionText" class="form-label">
-                                Question *
-                            </label>
-                            <textarea
-                                class="form-control"
-                                id="questionText"
-                                rows="3"
-                                required></textarea>
-                        </div>
-
-                        <div id="mcqFields">
-
-                            <label class="form-label">Four Options *</label>
-
-                            <div class="mb-2">
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="option0"
-                                    placeholder="Option A">
-                            </div>
-
-                            <div class="mb-2">
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="option1"
-                                    placeholder="Option B">
-                            </div>
-
-                            <div class="mb-2">
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="option2"
-                                    placeholder="Option C">
-                            </div>
-
-                            <div class="mb-3">
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="option3"
-                                    placeholder="Option D">
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="correctAnswer" class="form-label">
-                                    Correct Answer *
-                                </label>
-                                <select class="form-select" id="correctAnswer">
-                                    <option value="">Select the correct option</option>
-                                    <option value="0">Option A</option>
-                                    <option value="1">Option B</option>
-                                    <option value="2">Option C</option>
-                                    <option value="3">Option D</option>
-                                </select>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="negativeMarks" class="form-label">
-                                    Negative Marks
-                                </label>
-                                <input
-                                    type="number"
-                                    class="form-control"
-                                    id="negativeMarks"
-                                    min="0"
-                                    step="any"
-                                    value="0">
-                            </div>
-
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="questionMarks" class="form-label">
-                                Question Marks *
-                            </label>
-                            <input
-                                type="number"
-                                class="form-control"
-                                id="questionMarks"
-                                min="1"
-                                step="any"
-                                required>
-                        </div>
-
-                        <button
-                            type="submit"
-                            class="btn btn-primary"
-                            id="saveQuestionButton">
-                            Save Question
-                        </button>
-
-                        <button
-                            type="button"
-                            class="btn btn-secondary ms-2"
-                            id="cancelQuestionEditButton"
-                            style="display: none;">
-                            Cancel Editing
-                        </button>
-
-                    </form>
-                `
-            }
-
-                <div class="mb-3">
-                    <h5>Saved Questions (${currentQuestions.length})</h5>
-                </div>
-
-                <div id="questionList">
-                    ${renderQuestionList()}
-                </div>
-
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    ${!isPublished
-                ? `
-                        <button
-                            type="button"
-                            class="btn btn-success"
-                            id="publishFromWorkflowButton"
-                            ${!marksMatch || currentQuestions.length === 0 ? "disabled" : ""}>
-                            Publish Examination
-                        </button>
-                    `
-                : ""
-            }
-
-                    <a
-                        href="exam-details.html?examId=${encodeURIComponent(activeQuestionExam._id)}"
-                        class="btn btn-outline-primary">
-                        Open Full Exam Details
-                    </a>
-                </div>
-
-            </div>
-        `;
-
-        if (!isPublished) {
-            document.getElementById("questionType")
-                .addEventListener("change", toggleQuestionTypeFields);
-
-            document.getElementById("questionForm")
-                .addEventListener("submit", saveQuestion);
-
-            document.getElementById("cancelQuestionEditButton")
-                .addEventListener("click", resetQuestionForm);
-        }
-
-        document.getElementById("closeQuestionWorkflowButton")
-            .addEventListener("click", closeQuestionWorkflow);
-
-        const publishButton =
-            document.getElementById("publishFromWorkflowButton");
-
-        if (publishButton) {
-            publishButton.addEventListener("click", publishActiveExam);
-        }
-
-        questionWorkflow.querySelectorAll(".edit-question-button")
-            .forEach(function (button) {
-                button.addEventListener("click", function () {
-                    editQuestion(button.dataset.id);
-                });
-            });
-
-        questionWorkflow.querySelectorAll(".delete-question-button")
-            .forEach(function (button) {
-                button.addEventListener("click", function () {
-                    deleteQuestion(button.dataset.id, button);
-                });
-            });
-    }
-
-    function renderQuestionList() {
-        if (currentQuestions.length === 0) {
-            return `
-                <div class="alert alert-secondary">
-                    No questions have been added yet. Use the form above to add your first question.
-                </div>
-            `;
-        }
-
-        return currentQuestions.map(function (question, index) {
-            const isMCQ = question.questionType === "mcq";
-
-            return `
-                <div class="card mb-3">
-                    <div class="card-body">
-
-                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                            <div>
-                                <span class="badge ${isMCQ ? "bg-primary" : "bg-info text-dark"}">
-                                    ${isMCQ ? "MCQ" : "CQ"}
-                                </span>
-                                <span class="badge bg-secondary">
-                                    ${escapeHTML(question.marks)} mark(s)
-                                </span>
-                            </div>
-
-                            <strong>Question ${index + 1}</strong>
-                        </div>
-
-                        <p class="mb-2">${escapeHTML(question.questionText)}</p>
-
-                        ${isMCQ
-                    ? `
-                                <ol type="A" class="mb-2">
-                                    ${(question.options || []).map(function (option) {
-                        return `<li>${escapeHTML(option)}</li>`;
-                    }).join("")}
-                                </ol>
-                                <p class="small text-success mb-2">
-                                    Correct answer: ${escapeHTML(question.correctAnswer)}
-                                </p>
-                                <p class="small text-muted mb-0">
-                                    Negative marks: ${escapeHTML(question.negativeMarks ?? 0)}
-                                </p>
-                            `
-                    : ""
-                }
-
-                        ${activeQuestionExam.status === "draft"
-                    ? `
-                                <div class="mt-3 d-flex gap-2">
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-warning edit-question-button"
-                                        data-id="${escapeHTML(question._id)}">
-                                        Edit
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-danger delete-question-button"
-                                        data-id="${escapeHTML(question._id)}">
-                                        Delete
-                                    </button>
-                                </div>
-                            `
-                    : ""
-                }
-
-                    </div>
-                </div>
-            `;
-        }).join("");
-    }
-
-    function toggleQuestionTypeFields() {
-        const questionType = document.getElementById("questionType").value;
-        const mcqFields = document.getElementById("mcqFields");
-
-        mcqFields.style.display = questionType === "mcq" ? "block" : "none";
-
-        const optionInputs = [
-            document.getElementById("option0"),
-            document.getElementById("option1"),
-            document.getElementById("option2"),
-            document.getElementById("option3")
-        ];
-
-        const correctAnswer = document.getElementById("correctAnswer");
-        const negativeMarks = document.getElementById("negativeMarks");
-
-        optionInputs.forEach(function (input) {
-            input.required = questionType === "mcq";
-        });
-
-        correctAnswer.required = questionType === "mcq";
-
-        if (questionType === "cq") {
-            negativeMarks.value = "0";
-        }
-    }
-
-    async function loadQuestionsForExam(examId) {
-        const data = await apiRequest(
-            `${API_URL}/questions/exam/${encodeURIComponent(examId)}`
-        );
-
-        currentQuestions = data.questions || [];
-        renderQuestionWorkflow();
-    }
-
-    async function openQuestionWorkflow(exam) {
-        activeQuestionExam = exam;
-        editingQuestionId = null;
-        currentQuestions = [];
-
-        questionWorkflow.style.display = "block";
-        questionWorkflow.innerHTML = `
-            <div class="alert alert-info">
-                Loading the question editor...
-            </div>
-        `;
-
-        questionWorkflow.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-        try {
-            const examData = await apiRequest(
-                `${API_URL}/exams/${encodeURIComponent(exam._id)}`
-            );
-
-            if (examData.exam) {
-                activeQuestionExam = examData.exam;
-            }
-
-            await loadQuestionsForExam(exam._id);
-
-        } catch (error) {
-            questionWorkflow.innerHTML = `
-                <div class="alert alert-danger">
-                    ${escapeHTML(error.message)}
-                </div>
-            `;
-        }
-    }
-
-    async function saveQuestion(event) {
-        event.preventDefault();
-
-        const questionType = document.getElementById("questionType").value;
-        const questionText = document.getElementById("questionText").value.trim();
-        const marks = Number(document.getElementById("questionMarks").value);
-
-        if (!questionText || !Number.isFinite(marks) || marks < 1) {
-            alert("Please enter a question and valid marks.");
-            return;
-        }
-
-        const questionData = {
-            exam: activeQuestionExam._id,
-            questionType,
-            questionText,
-            marks,
-            negativeMarks: 0
-        };
-
-        if (questionType === "mcq") {
-            const options = [
-                document.getElementById("option0").value.trim(),
-                document.getElementById("option1").value.trim(),
-                document.getElementById("option2").value.trim(),
-                document.getElementById("option3").value.trim()
-            ];
-
-            const correctAnswerIndex =
-                document.getElementById("correctAnswer").value;
-
-            if (options.some(option => !option)) {
-                alert("Please fill in all four MCQ options.");
-                return;
-            }
-
-            if (correctAnswerIndex === "") {
-                alert("Please select the correct answer.");
-                return;
-            }
-
-            questionData.options = options;
-            questionData.correctAnswer = options[Number(correctAnswerIndex)];
-
-            questionData.negativeMarks = Number(
-                document.getElementById("negativeMarks").value || 0
-            );
-
-            if (
-                !Number.isFinite(questionData.negativeMarks) ||
-                questionData.negativeMarks < 0
-            ) {
-                alert("Please enter valid negative marks.");
-                return;
-            }
-
-        } else {
-            questionData.negativeMarks = 0;
-        }
-
-        const saveButton = document.getElementById("saveQuestionButton");
-
-        saveButton.disabled = true;
-        saveButton.textContent = editingQuestionId
-            ? "Updating..."
-            : "Saving...";
-
-        try {
-            const url = editingQuestionId
-                ? `${API_URL}/questions/${encodeURIComponent(editingQuestionId)}`
-                : `${API_URL}/questions`;
-
-            const data = await apiRequest(url, {
-                method: editingQuestionId ? "PUT" : "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(questionData)
-            });
-
-            editingQuestionId = null;
-
-            await loadQuestionsForExam(activeQuestionExam._id);
-
-            showMessage(
-                data.message || "Question saved successfully!",
-                "success"
-            );
-
-        } catch (error) {
-            alert(error.message);
-
-            saveButton.disabled = false;
-            saveButton.textContent = editingQuestionId
-                ? "Update Question"
-                : "Save Question";
-        }
-    }
-
-    function editQuestion(questionId) {
-        const question = currentQuestions.find(
-            item => item._id === questionId
-        );
-
-        if (!question) {
-            showMessage("Question not found.", "danger");
-            return;
-        }
-
-        editingQuestionId = questionId;
-
-        document.getElementById("questionFormHeading").textContent =
-            "Edit Question";
-
-        document.getElementById("questionType").value =
-            question.questionType;
-
-        document.getElementById("questionText").value =
-            question.questionText || "";
-
-        document.getElementById("questionMarks").value =
-            question.marks ?? "";
-
-        if (question.questionType === "mcq") {
-            const options = question.options || [];
-
-            document.getElementById("option0").value = options[0] || "";
-            document.getElementById("option1").value = options[1] || "";
-            document.getElementById("option2").value = options[2] || "";
-            document.getElementById("option3").value = options[3] || "";
-
-            const correctIndex = options.indexOf(question.correctAnswer);
-
-            document.getElementById("correctAnswer").value =
-                correctIndex >= 0 ? String(correctIndex) : "";
-
-            document.getElementById("negativeMarks").value =
-                question.negativeMarks ?? 0;
-        }
-
-        toggleQuestionTypeFields();
-
-        document.getElementById("saveQuestionButton").textContent =
-            "Update Question";
-
-        document.getElementById("cancelQuestionEditButton").style.display =
-            "inline-block";
-
-        document.getElementById("questionForm").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    function resetQuestionForm() {
-        editingQuestionId = null;
-
-        const form = document.getElementById("questionForm");
-
-        if (!form) {
-            return;
-        }
-
-        form.reset();
-
-        document.getElementById("questionType").value = "mcq";
-        document.getElementById("negativeMarks").value = "0";
-
-        document.getElementById("questionFormHeading").textContent =
-            "Add a Question";
-
-        document.getElementById("saveQuestionButton").textContent =
-            "Save Question";
-
-        document.getElementById("cancelQuestionEditButton").style.display =
-            "none";
-
-        toggleQuestionTypeFields();
-    }
-
-    async function deleteQuestion(questionId, deleteButton) {
-        const confirmed = confirm(
-            "Are you sure you want to delete this question?"
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        deleteButton.disabled = true;
-        deleteButton.textContent = "Deleting...";
-
-        try {
-            const data = await apiRequest(
-                `${API_URL}/questions/${encodeURIComponent(questionId)}`,
-                { method: "DELETE" }
-            );
-
-            if (editingQuestionId === questionId) {
-                editingQuestionId = null;
-            }
-
-            await loadQuestionsForExam(activeQuestionExam._id);
-
-            showMessage(
-                data.message || "Question deleted successfully!",
-                "success"
-            );
-
-        } catch (error) {
-            showMessage(error.message, "danger");
-            deleteButton.disabled = false;
-            deleteButton.textContent = "Delete";
-        }
-    }
-
-    async function publishActiveExam() {
-        if (!activeQuestionExam) {
-            return;
-        }
-
-        const totalMarks = currentQuestions.reduce(
-            (sum, question) => sum + Number(question.marks || 0),
-            0
-        );
-
-        if (currentQuestions.length === 0) {
-            alert("Please add at least one question before publishing.");
-            return;
-        }
-
-        if (totalMarks !== Number(activeQuestionExam.totalMarks)) {
-            alert(
-                `Question marks total ${totalMarks}, but this exam requires ` +
-                `${activeQuestionExam.totalMarks} marks. Please correct the marks first.`
-            );
-            return;
-        }
-
-        if (!confirm("Are you sure you want to publish this examination?")) {
-            return;
-        }
-
-        const publishButton =
-            document.getElementById("publishFromWorkflowButton");
-
-        if (publishButton) {
-            publishButton.disabled = true;
-            publishButton.textContent = "Publishing...";
-        }
-
-        try {
-            const data = await apiRequest(
-                `${API_URL}/exams/${encodeURIComponent(activeQuestionExam._id)}/publish`,
-                { method: "PATCH" }
-            );
-
-            activeQuestionExam.status = "published";
-
-            await loadExams();
-            await loadQuestionsForExam(activeQuestionExam._id);
-
-            showMessage(
-                data.message || "Examination published successfully!",
-                "success"
-            );
-
-        } catch (error) {
-            alert(error.message);
-
-            if (publishButton) {
-                publishButton.disabled = false;
-                publishButton.textContent = "Publish Examination";
-            }
-        }
-    }
-
-    // --------------------------------------------------
-    // CREATE OR UPDATE EXAMINATION
-    // --------------------------------------------------
 
     examForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
-        const title = document.getElementById("title").value.trim();
-        const description = document.getElementById("description").value.trim();
-        const instructions = document.getElementById("instructions").value.trim();
-
-        const duration = Number(document.getElementById("duration").value);
-        const totalMarks = Number(document.getElementById("totalMarks").value);
-        const passingMarks = Number(document.getElementById("passingMarks").value);
-
-        const startTime = document.getElementById("startTime").value;
-        const endTime = document.getElementById("endTime").value;
-
-        if (!title || !duration || !totalMarks || !startTime || !endTime) {
-            showMessage("Please fill in all required fields.", "danger");
+        if (!editingExamId) {
+            showMessage("Please select an examination to edit.", "danger");
             return;
         }
 
-        if (
-            !editingPublishedExam &&
-            (
-                !Number.isFinite(duration) ||
-                !Number.isFinite(totalMarks) ||
-                !Number.isFinite(passingMarks) ||
+        const title = document.getElementById("title").value.trim();
+
+        if (!title) {
+            showMessage("Exam title is required.", "danger");
+            return;
+        }
+
+        let examData = { title };
+
+        if (editingExamStatus !== "published") {
+            const description =
+                document.getElementById("description").value.trim();
+
+            const instructions =
+                document.getElementById("instructions").value.trim();
+
+            const duration =
+                Number(document.getElementById("duration").value);
+
+            const totalMarks =
+                Number(document.getElementById("totalMarks").value);
+
+            const passingMarks =
+                Number(document.getElementById("passingMarks").value);
+
+            const startTime =
+                document.getElementById("startTime").value;
+
+            const endTime =
+                document.getElementById("endTime").value;
+
+            if (
+                !Number.isSafeInteger(duration) ||
                 duration <= 0 ||
+                !Number.isFinite(totalMarks) ||
                 totalMarks <= 0 ||
+                !Number.isFinite(passingMarks) ||
                 passingMarks < 0 ||
                 passingMarks > totalMarks
-            )
-        ) {
-            showMessage(
-                "Please enter valid duration and marks. Passing marks cannot exceed total marks.",
-                "danger"
-            );
-            return;
-        }
+            ) {
+                showMessage("Please enter valid duration and marks.", "danger");
+                return;
+            }
 
-        if (
-            !editingPublishedExam &&
-            new Date(endTime) <= new Date(startTime)
-        ) {
-            showMessage(
-                "Exam end time must be later than start time.",
-                "danger"
-            );
-            return;
-        }
+            if (!startTime || !endTime || new Date(endTime) <= new Date(startTime)) {
+                showMessage(
+                    "Exam end time must be later than exam start time.",
+                    "danger"
+                );
+                return;
+            }
 
-        const examData = editingPublishedExam
-            ? { title }
-            : {
+            examData = {
                 title,
                 description,
                 instructions,
@@ -1176,115 +456,66 @@ document.addEventListener("DOMContentLoaded", function () {
                 startTime: new Date(startTime).toISOString(),
                 endTime: new Date(endTime).toISOString()
             };
-
-        const isEditing = Boolean(editingExamId);
+        }
 
         submitExamButton.disabled = true;
-        cancelEditButton.disabled = true;
-
-        submitExamButton.textContent = isEditing
-            ? "Saving Changes..."
-            : "Creating Examination...";
+        submitExamButton.textContent = "Saving...";
 
         try {
-            const url = isEditing
-                ? `${API_URL}/exams/${encodeURIComponent(editingExamId)}`
-                : `${API_URL}/exams`;
-
-            const data = await apiRequest(url, {
-                method: isEditing ? "PUT" : "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(examData)
-            });
-
-            if (isEditing) {
-                showMessage(
-                    data.message || (
-                        editingPublishedExam
-                            ? "Examination name updated successfully!"
-                            : "Examination updated successfully!"
-                    ),
-                    "success"
-                );
-
-                resetExamForm();
-                await loadExams();
-
-            } else {
-                const createdExam = data.exam || data.examination;
-
-                if (!createdExam || !createdExam._id) {
-                    throw new Error(
-                        "The examination was created, but the server did not return its ID. Please refresh the page and check the examination list."
-                    );
+            const data = await apiRequest(
+                `${API_URL}/exams/${encodeURIComponent(editingExamId)}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(examData)
                 }
+            );
 
-                resetExamForm();
+            showMessage(
+                data.message || "Examination updated successfully!",
+                "success"
+            );
 
-                showMessage(
-                    "Examination created successfully! Now add your questions below.",
-                    "success"
-                );
-
-                await loadExams();
-                await openQuestionWorkflow(createdExam);
-            }
+            closeEditForm();
+            await loadExams();
 
         } catch (error) {
             showMessage(error.message, "danger");
 
         } finally {
             submitExamButton.disabled = false;
-            cancelEditButton.disabled = false;
 
-            if (!editingExamId) {
-                submitExamButton.textContent = "Save & Add Questions";
-            } else {
-                submitExamButton.textContent = editingPublishedExam
+            submitExamButton.textContent =
+                editingExamStatus === "published"
                     ? "Save New Exam Name"
                     : "Save Changes";
-            }
         }
     });
 
-    cancelEditButton.addEventListener("click", function () {
-        resetExamForm();
-        showMessage("Editing cancelled.", "info");
-    });
+    function closeEditForm() {
+        editingExamId = null;
+        editingExamStatus = null;
+
+        examForm.reset();
+        editExamPanel.style.display = "none";
+        fullEditFields.style.display = "block";
+    }
+
+    cancelEditButton.addEventListener("click", closeEditForm);
 
     // --------------------------------------------------
-    // EXAM TABLE ACTIONS
+    // PUBLISH EXAMINATION
     // --------------------------------------------------
 
-    examTableBody.addEventListener("click", async function (event) {
-        const editButton = event.target.closest(".edit-button");
-        const publishButton = event.target.closest(".publish-button");
-        const deleteButton = event.target.closest(".delete-button");
-
-        if (deleteButton) {
-            await deleteExam(deleteButton.dataset.id, deleteButton);
-            return;
-        }
-
-        if (editButton) {
-            await editExam(editButton.dataset.id, editButton);
-            return;
-        }
-
-        if (!publishButton) {
-            return;
-        }
-
-        const examId = publishButton.dataset.id;
-
+    async function publishExam(examId, button) {
         if (!confirm("Are you sure you want to publish this examination?")) {
             return;
         }
 
-        publishButton.disabled = true;
-        publishButton.textContent = "Publishing...";
+        button.disabled = true;
+        button.textContent = "Publishing...";
 
         try {
             const data = await apiRequest(
@@ -1301,11 +532,82 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
             showMessage(error.message, "danger");
-            publishButton.disabled = false;
-            publishButton.textContent = "Publish";
-        }
-    });
 
-    // Initial page load.
+            button.disabled = false;
+            button.textContent = "Publish";
+        }
+    }
+
+    // --------------------------------------------------
+    // DELETE EXAMINATION
+    // --------------------------------------------------
+
+    async function deleteExam(examId, button) {
+        const exam = allExams.find(
+            item => String(item._id) === String(examId)
+        );
+
+        if (!exam) {
+            showMessage("Examination not found.", "danger");
+            return;
+        }
+
+        if (!canDeleteExam(exam)) {
+            showMessage(
+                "You can only delete examinations created by you.",
+                "danger"
+            );
+            return;
+        }
+
+        const confirmed = confirm(
+            `Are you sure you want to delete "${exam.title}"?\n\n` +
+            "An examination cannot be deleted if any student has attempted it or submitted a CQ answer."
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Deleting...";
+
+        try {
+            const data = await apiRequest(
+                `${API_URL}/exams/${encodeURIComponent(examId)}`,
+                { method: "DELETE" }
+            );
+
+            showMessage(
+                data.message || "Examination deleted successfully!",
+                "success"
+            );
+
+            if (editingExamId === examId) {
+                closeEditForm();
+            }
+
+            await loadExams();
+
+        } catch (error) {
+            showMessage(error.message, "danger");
+
+            button.disabled = false;
+            button.textContent = "Delete";
+        }
+    }
+
+    // --------------------------------------------------
+    // SEARCH AND REFRESH
+    // --------------------------------------------------
+
+    examSearch.addEventListener("input", displayExams);
+
+    refreshExamsButton.addEventListener("click", loadExams);
+
+    // --------------------------------------------------
+    // INITIAL LOAD
+    // --------------------------------------------------
+
     loadExams();
 });

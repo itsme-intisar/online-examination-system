@@ -21,8 +21,13 @@
                 </a>
 
                 <div class="nav-actions">
-                    <a href="teacher-dashboard.html" class="btn-login">Dashboard</a>
-                    <a href="#" class="btn-login" id="logoutButton">Log Out</a>
+                    <a href="teacher-dashboard.html" class="btn-login" id="dashboardLink">
+                        Dashboard
+                    </a>
+
+                    <a href="#" class="btn-login" id="logoutButton">
+                        Log Out
+                    </a>
                 </div>
             </div>
         </nav>
@@ -31,90 +36,147 @@
     <main class="container py-5">
 
         <div class="dashboard-heading">
-            <span class="section-label">EXAM ADMINISTRATION</span>
+            <span class="section-label">EXAMINATION ADMINISTRATION</span>
             <h1>Exam Management</h1>
-            <p>Create examinations and manage their questions.</p>
+            <p>View, search, edit, publish, and manage your examinations.</p>
         </div>
 
-        <div id="pageMessage" class="mb-3"></div>
+        <div id="pageMessage" class="mb-3" role="status" aria-live="polite"></div>
 
         <section class="dashboard-panel mt-4">
 
-            <div class="panel-heading">
-                <h4>All Examinations</h4>
+            <div class="panel-heading d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <h4 class="mb-0">All Examinations</h4>
 
-                <button class="btn-register" type="button" data-bs-toggle="collapse" data-bs-target="#createExamForm"
-                    id="createExamToggle">
-                    Create Exam
-                </button>
+                <a href="create-exam.html" class="btn-register">
+                    Create New Examination
+                </a>
             </div>
 
-            <div class="collapse p-4" id="createExamForm">
+            <div class="p-3">
 
-                <h5 class="mb-3" id="examFormHeading">Create a New Examination</h5>
+                <div class="row align-items-end g-3">
+
+                    <div class="col-md-8">
+                        <label for="examSearch" class="form-label">
+                            Search Examinations
+                        </label>
+
+                        <input type="search" class="form-control" id="examSearch"
+                            placeholder="Search by examination title...">
+                    </div>
+
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-outline-primary w-100" id="refreshExamsButton">
+                            Refresh Examinations
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Edit existing examination -->
+            <div class="p-4 border-top" id="editExamPanel" style="display: none;">
+
+                <h5 class="mb-3" id="examFormHeading">
+                    Edit Examination
+                </h5>
 
                 <form id="examForm">
 
                     <div class="mb-3">
-                        <label for="title" class="form-label">Exam Title *</label>
-                        <input type="text" class="form-control" id="title" required>
+                        <label for="title" class="form-label">
+                            Exam Title *
+                        </label>
+
+                        <input type="text" class="form-control" id="title" maxlength="200" required>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control" id="description" rows="2"></textarea>
-                    </div>
+                    <div id="fullEditFields">
 
-                    <div class="mb-3">
-                        <label for="instructions" class="form-label">Instructions</label>
-                        <textarea class="form-control" id="instructions" rows="3"></textarea>
-                    </div>
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                Description
+                            </label>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="duration" class="form-label">Duration (minutes) *</label>
-                            <input type="number" class="form-control" id="duration" min="1" required>
+                            <textarea class="form-control" id="description" rows="2"></textarea>
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label for="totalMarks" class="form-label">Total Marks *</label>
-                            <input type="number" class="form-control" id="totalMarks" min="1" step="any" required>
-                        </div>
-                    </div>
+                        <div class="mb-3">
+                            <label for="instructions" class="form-label">
+                                Instructions
+                            </label>
 
-                    <div class="mb-3">
-                        <label for="passingMarks" class="form-label">Passing Marks *</label>
-                        <input type="number" class="form-control" id="passingMarks" min="0" step="any" required>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="startTime" class="form-label">Exam Start Time *</label>
-                            <input type="datetime-local" class="form-control" id="startTime" required>
+                            <textarea class="form-control" id="instructions" rows="3"></textarea>
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label for="endTime" class="form-label">Exam End Time *</label>
-                            <input type="datetime-local" class="form-control" id="endTime" required>
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+                                <label for="duration" class="form-label">
+                                    Duration (minutes) *
+                                </label>
+
+                                <input type="number" class="form-control" id="duration" min="1" step="1">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="totalMarks" class="form-label">
+                                    Total Marks *
+                                </label>
+
+                                <input type="number" class="form-control" id="totalMarks" min="1" step="any">
+                            </div>
+
                         </div>
+
+                        <div class="mb-3">
+                            <label for="passingMarks" class="form-label">
+                                Passing Marks *
+                            </label>
+
+                            <input type="number" class="form-control" id="passingMarks" min="0" step="any">
+                        </div>
+
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+                                <label for="startTime" class="form-label">
+                                    Exam Start Time *
+                                </label>
+
+                                <input type="datetime-local" class="form-control" id="startTime">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="endTime" class="form-label">
+                                    Exam End Time *
+                                </label>
+
+                                <input type="datetime-local" class="form-control" id="endTime">
+                            </div>
+
+                        </div>
+
                     </div>
 
-                    <button type="submit" class="btn-register" id="submitExamButton">
-                        Save & Add Questions
+                    <button type="submit" class="btn btn-primary" id="submitExamButton">
+                        Save Changes
                     </button>
 
-                    <button type="button" class="btn btn-secondary ms-2" id="cancelEditButton" style="display: none;">
-                        Cancel Editing
+                    <button type="button" class="btn btn-secondary ms-2" id="cancelEditButton">
+                        Cancel
                     </button>
 
                 </form>
+
             </div>
 
-            <!-- The question editor appears here after an exam is created. -->
-            <div id="questionWorkflow" class="p-4" style="display: none;"></div>
-
+            <!-- Existing examinations -->
             <div class="table-responsive p-3">
-                <table class="table align-middle">
+
+                <table class="table table-hover align-middle">
 
                     <thead>
                         <tr>
@@ -123,7 +185,7 @@
                             <th>Duration</th>
                             <th>Total Marks</th>
                             <th>Status</th>
-                            <th>Action</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
 
@@ -136,6 +198,7 @@
                     </tbody>
 
                 </table>
+
             </div>
 
         </section>
