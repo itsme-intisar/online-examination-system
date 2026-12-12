@@ -851,7 +851,6 @@ color: #FFFFFF;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(24, 59, 86, 0.1);
 }
-
 .auth-options {
     display: flex;
     justify-content: space-between;
@@ -863,25 +862,27 @@ color: #FFFFFF;
 
 .auth-options a,
 .auth-footer a {
-    color: #A77B28;
+    color: #7456B8;
     font-weight: 600;
 }
 
 .auth-submit {
+    display: block;
     width: 100%;
     padding: 13px;
+    margin: 20px auto 0;
     border: none;
     border-radius: 8px;
-    background: var(--primary);
+    background: var(--accent);
     color: #FFFFFF;
     font-weight: 600;
     transition: var(--transition);
 }
 
 .auth-submit:hover {
-    background: var(--primary-dark);
+    background: #9273E8;
+    color: #FFFFFF;
 }
-
 .auth-footer {
     text-align: center;
     margin-top: 25px;
@@ -966,7 +967,7 @@ color: #FFFFFF;
 
 .dashboard-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(16, 44, 66, 0.07);
+    box-shadow: 0 12px 30px rgba(36, 91, 82, 0.08);
 }
 
 .dashboard-card span {
@@ -1055,7 +1056,7 @@ color: #FFFFFF;
 
 .quick-links a {
     padding: 12px 20px;
-    background: #EEF2F6;
+    background: var(--lavender-light);
     color: var(--primary);
     border-radius: 8px;
     font-size: 14px;
@@ -1064,8 +1065,9 @@ color: #FFFFFF;
 }
 
 .quick-links a:hover {
-    background: var(--primary);
+    background: var(--accent);
     color: #FFFFFF;
+    transform: translateY(-2px);
 }
 
 @media (max-width: 576px) {
