@@ -1,9 +1,13 @@
 
 const fs = require("fs");
+const path = require("path");
 
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const Submission = require("../models/Submission");
+const supabase = require("../config/supabase");
+
+const BUCKET_NAME = "cq-submissions";
 
 // --------------------------------------------------
 // CHECK TEACHER/ADMIN ACCESS
@@ -58,7 +62,6 @@ const getExamSubmissions = async (req, res) => {
         });
 
     } catch (error) {
-
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -108,15 +111,52 @@ const downloadSubmission = async (req, res) => {
             });
         }
 
-        await fs.promises.access(submission.filePath);
+        // Support old submissions stored on the local filesystem
+        const isLegacyLocalPath =
+            path.isAbsolute(submission.filePath) ||
+            /^[A-Za-z]:[\\/]/.test(submission.filePath);
 
-        res.download(
-            submission.filePath,
-            submission.originalFileName
+        if (isLegacyLocalPath) {
+            await fs.promises.access(submission.filePath);
+
+            return res.download(
+                submission.filePath,
+                submission.originalFileName
+            );
+        }
+
+        // Download new submissions from the private Supabase bucket
+        const { data, error } = await supabase.storage
+            .from(BUCKET_NAME)
+            .download(submission.filePath);
+
+        if (error || !data) {
+            console.error(
+                "Supabase download error:",
+                error?.message || "File not found."
+            );
+
+            return res.status(404).json({
+                success: false,
+                message: "The submitted PDF file could not be found.",
+            });
+        }
+
+        const arrayBuffer = await data.arrayBuffer();
+        const fileBuffer = Buffer.from(arrayBuffer);
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader(
+            "Content-Disposition",
+            `attachment; filename*=UTF-8''${encodeURIComponent(
+                submission.originalFileName
+            )}`
         );
+        res.setHeader("Content-Length", fileBuffer.length);
+
+        return res.send(fileBuffer);
 
     } catch (error) {
-
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,
@@ -181,7 +221,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Find submission
         const submission = await Submission.findById(submissionId);
 
         if (!submission) {
@@ -191,7 +230,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Find associated exam
         const exam = await Exam.findById(submission.exam);
 
         if (!exam) {
@@ -201,7 +239,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // All teachers and admins can grade every exam's submissions
         if (!checkExamAccess(exam, req.user)) {
             return res.status(403).json({
                 success: false,
@@ -209,7 +246,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Calculate maximum marks for all CQ questions
         const cqQuestions = await Question.find({
             exam: exam._id,
             questionType: "cq",
@@ -227,7 +263,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Marks cannot exceed total CQ marks
         if (numericMarks > maximumCQMarks) {
             return res.status(400).json({
                 success: false,
@@ -235,7 +270,6 @@ const gradeSubmission = async (req, res) => {
             });
         }
 
-        // Save grading information
         submission.marksAwarded = numericMarks;
         submission.feedback = feedback.trim();
         submission.status = "graded";
@@ -260,7 +294,6 @@ const gradeSubmission = async (req, res) => {
         });
 
     } catch (error) {
-
         if (error.name === "CastError") {
             return res.status(400).json({
                 success: false,

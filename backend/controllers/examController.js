@@ -4,6 +4,22 @@ const Question = require("../models/Question");
 const MCQAttempt = require("../models/MCQAttempt");
 const Submission = require("../models/Submission");
 
+// Check whether a user can manage an examination.
+const canManageExam = (exam, user) => {
+    if (user.role === "admin") {
+        return true;
+    }
+
+    if (user.role === "teacher") {
+        return (
+            exam.createdBy &&
+            exam.createdBy.toString() === user.id.toString()
+        );
+    }
+
+    return false;
+};
+
 // Create a new exam
 const createExam = async (req, res) => {
     try {
@@ -46,7 +62,7 @@ const createExam = async (req, res) => {
 
         await exam.save();
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Exam created successfully!",
             exam,
@@ -62,7 +78,7 @@ const createExam = async (req, res) => {
             });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to create exam.",
             error: error.message,
@@ -70,13 +86,13 @@ const createExam = async (req, res) => {
     }
 };
 
-// Get all exams based on user role
+// Get all exams.
+// Teachers and admins can view all examinations.
+// Students can view published examinations only.
 const getAllExams = async (req, res) => {
     try {
         let filter = {};
 
-        // Students can only see published exams.
-        // Teachers and admins can see every exam.
         if (req.user.role === "student") {
             filter.status = "published";
         }
@@ -85,13 +101,13 @@ const getAllExams = async (req, res) => {
             .populate("createdBy", "name email")
             .sort({ createdAt: -1 });
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             count: exams.length,
             exams,
         });
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to retrieve exams.",
             error: error.message,
@@ -99,7 +115,8 @@ const getAllExams = async (req, res) => {
     }
 };
 
-// Get a single exam by ID
+// Get a single exam by ID.
+// Teachers can view other teachers' examinations.
 const getExamById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -116,8 +133,6 @@ const getExamById = async (req, res) => {
             });
         }
 
-        // Students cannot view unpublished exams.
-        // Teachers and admins can view all exams.
         if (
             req.user.role === "student" &&
             exam.status !== "published"
@@ -128,7 +143,7 @@ const getExamById = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             exam,
         });
@@ -140,7 +155,7 @@ const getExamById = async (req, res) => {
             });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to retrieve exam.",
             error: error.message,
@@ -148,7 +163,10 @@ const getExamById = async (req, res) => {
     }
 };
 
-// Update an existing draft exam
+// Update an exam.
+// Teachers can update only their own examinations.
+// Admins can update any examination.
+// Published exams: only the title can be changed.
 const updateExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -162,36 +180,52 @@ const updateExam = async (req, res) => {
             });
         }
 
-        // Teachers and admins can manage any exam.
-        if (exam.status !== "draft") {
-            return res.status(400).json({
+        if (!canManageExam(exam, req.user)) {
+            return res.status(403).json({
                 success: false,
-                message: "Only draft examinations can be edited.",
+                message: "You can edit only examinations you created.",
             });
         }
 
-        const allowedFields = [
-            "title",
-            "description",
-            "instructions",
-            "duration",
-            "totalMarks",
-            "passingMarks",
-            "startTime",
-            "endTime",
-        ];
+        if (exam.status === "published") {
+            if (
+                typeof req.body.title !== "string" ||
+                !req.body.title.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide a valid new exam name.",
+                });
+            }
 
-        for (const field of allowedFields) {
-            if (req.body[field] !== undefined) {
-                exam[field] = req.body[field];
+            exam.title = req.body.title.trim();
+        } else {
+            const allowedFields = [
+                "title",
+                "description",
+                "instructions",
+                "duration",
+                "totalMarks",
+                "passingMarks",
+                "startTime",
+                "endTime",
+            ];
+
+            for (const field of allowedFields) {
+                if (req.body[field] !== undefined) {
+                    exam[field] = req.body[field];
+                }
             }
         }
 
         await exam.save();
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            message: "Exam updated successfully!",
+            message:
+                exam.status === "published"
+                    ? "Exam name updated successfully!"
+                    : "Exam updated successfully!",
             exam,
         });
     } catch (error) {
@@ -205,7 +239,7 @@ const updateExam = async (req, res) => {
             });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to update exam.",
             error: error.message,
@@ -213,7 +247,9 @@ const updateExam = async (req, res) => {
     }
 };
 
-// Delete a draft exam that has no student activity
+// Delete an exam only if no student has attempted or submitted it.
+// Teachers can delete only their own examinations.
+// Admins can delete any eligible examination.
 const deleteExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -227,11 +263,10 @@ const deleteExam = async (req, res) => {
             });
         }
 
-        // Teachers and admins can delete any eligible draft exam.
-        if (exam.status !== "draft") {
-            return res.status(400).json({
+        if (!canManageExam(exam, req.user)) {
+            return res.status(403).json({
                 success: false,
-                message: "Only draft examinations can be deleted.",
+                message: "You can delete only examinations you created.",
             });
         }
 
@@ -240,10 +275,10 @@ const deleteExam = async (req, res) => {
         });
 
         if (existingAttempt) {
-            return res.status(400).json({
+            return res.status(409).json({
                 success: false,
                 message:
-                    "This exam cannot be deleted because students have already attempted it.",
+                    "This exam cannot be deleted because at least one student has attempted it.",
             });
         }
 
@@ -252,10 +287,10 @@ const deleteExam = async (req, res) => {
         });
 
         if (existingSubmission) {
-            return res.status(400).json({
+            return res.status(409).json({
                 success: false,
                 message:
-                    "This exam cannot be deleted because students have already submitted answers.",
+                    "This exam cannot be deleted because students have submitted answers.",
             });
         }
 
@@ -264,8 +299,7 @@ const deleteExam = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message:
-                "Draft examination and its questions deleted successfully.",
+            message: "Examination and its questions deleted successfully.",
         });
     } catch (error) {
         if (error.name === "CastError") {
@@ -283,7 +317,9 @@ const deleteExam = async (req, res) => {
     }
 };
 
-// Publish an exam after validating its questions
+// Publish an exam after validating its questions.
+// Teachers can publish only their own examinations.
+// Admins can publish any examination.
 const publishExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -297,7 +333,13 @@ const publishExam = async (req, res) => {
             });
         }
 
-        // Teachers and admins can publish any eligible draft exam.
+        if (!canManageExam(exam, req.user)) {
+            return res.status(403).json({
+                success: false,
+                message: "You can publish only examinations you created.",
+            });
+        }
+
         if (exam.status !== "draft") {
             return res.status(400).json({
                 success: false,
@@ -364,14 +406,14 @@ const publishExam = async (req, res) => {
                 }
             }
 
-            if (question.questionType === "cq") {
-                if (question.negativeMarks > 0) {
-                    return res.status(400).json({
-                        success: false,
-                        message:
-                            "CQ questions cannot have negative marking.",
-                    });
-                }
+            if (
+                question.questionType === "cq" &&
+                question.negativeMarks > 0
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "CQ questions cannot have negative marking.",
+                });
             }
 
             calculatedTotalMarks += question.marks;
@@ -416,7 +458,6 @@ const publishExam = async (req, res) => {
     }
 };
 
-// Export controller functions
 module.exports = {
     createExam,
     getAllExams,

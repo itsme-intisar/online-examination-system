@@ -9,11 +9,13 @@ const cors = require("cors");
 const authRoutes = require("./routes/authRoutes");
 const examRoutes = require("./routes/examRoutes");
 const questionRoutes = require("./routes/questionRoutes");
+const bankQuestionRoutes = require("./routes/bankQuestionRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const teacherSubmissionRoutes = require("./routes/teacherSubmissionRoutes");
 const mcqRoutes = require("./routes/mcqRoutes");
 const leaderboardRoutes = require("./routes/leaderboardRoutes");
 const studentRoutes = require("./routes/studentRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 // Import automatic MCQ expiry function
 const {
@@ -32,11 +34,13 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/exams", examRoutes);
 app.use("/api/questions", questionRoutes);
+app.use("/api/question-bank", bankQuestionRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/teacher-submissions", teacherSubmissionRoutes);
 app.use("/api/mcq", mcqRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/students", studentRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Test route
 app.get("/", (req, res) => {

@@ -1,14 +1,31 @@
-
 const API_URL = "https://online-examination-backend-819n.onrender.com/api";
 
 document.addEventListener("DOMContentLoaded", function () {
+
+    // HTML elements
     const examSelect = document.getElementById("examSelect");
     const submissionsBody = document.getElementById("submissionsBody");
     const submissionCount = document.getElementById("submissionCount");
     const pageMessage = document.getElementById("pageMessage");
     const logoutButton = document.getElementById("logoutButton");
 
-    // Find the saved login information.
+    const teacherName = document.getElementById("teacherName");
+    const dashboardLink = document.getElementById("dashboardLink");
+    const backDashboardLink = document.getElementById("backDashboardLink");
+    const portalLabel = document.getElementById("portalLabel");
+
+    // Logout
+    function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+
+        window.location.href = "login.html";
+    }
+
+    // Authentication
     const token =
         localStorage.getItem("token") ||
         sessionStorage.getItem("token");
@@ -17,7 +34,6 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.getItem("user") ||
         sessionStorage.getItem("user");
 
-    // Check authentication.
     if (!token || !savedUser) {
         window.location.href = "login.html";
         return;
@@ -32,37 +48,47 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    // Only teachers and admins can access this page.
-    if (!["teacher", "admin"].includes(user.role)) {
+    if (!user || !["teacher", "admin"].includes(user.role)) {
         window.location.href =
-            user.role === "student"
+            user && user.role === "student"
                 ? "student-dashboard.html"
                 : "login.html";
         return;
     }
 
-    // Logout.
-    function logout() {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
+    // Role-based interface
+    if (user.role === "admin") {
 
-        window.location.href = "login.html";
+        teacherName.textContent = user.name || "Admin";
+        portalLabel.textContent = "ADMIN PORTAL";
+
+        dashboardLink.href = "admin-dashboard.html";
+        backDashboardLink.href = "admin-dashboard.html";
+
+    } else {
+
+        teacherName.textContent = user.name || "Teacher";
+        portalLabel.textContent = "TEACHER PORTAL";
+
+        dashboardLink.href = "teacher-dashboard.html";
+        backDashboardLink.href = "teacher-dashboard.html";
     }
 
-    logoutButton.addEventListener("click", function (event) {
-        event.preventDefault();
-        logout();
-    });
+    // Logout event
+    if (logoutButton) {
+        logoutButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            logout();
+        });
+    }
 
-    // Display a message.
+    // Display messages
     function showMessage(message, type = "info") {
         pageMessage.textContent = message;
         pageMessage.className = `alert alert-${type} mb-3`;
     }
 
-    // Escape text before inserting it into HTML.
+    // Escape HTML
     function escapeHTML(value) {
         return String(value ?? "").replace(/[&<>"']/g, function (character) {
             const characters = {
@@ -77,7 +103,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Make authenticated API requests.
+    // Authenticated API requests
     async function apiRequest(url, options = {}) {
         const response = await fetch(url, {
             ...options,
@@ -96,9 +122,12 @@ document.addEventListener("DOMContentLoaded", function () {
         return data;
     }
 
-    // Load examinations belonging to this teacher.
+    // Load examinations
     async function loadExams() {
         try {
+            examSelect.innerHTML =
+                '<option value="">Loading examinations...</option>';
+
             const data = await apiRequest(`${API_URL}/exams`);
 
             examSelect.innerHTML =
@@ -108,7 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 examSelect.innerHTML =
                     '<option value="">No examinations found</option>';
 
-                showMessage("You have not created any examinations yet.", "info");
+                showMessage("No examinations were found.", "info");
                 return;
             }
 
@@ -129,7 +158,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Format a date for display.
+    // Format dates
     function formatDate(dateValue) {
         if (!dateValue) {
             return "Not available";
@@ -144,8 +173,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return date.toLocaleString();
     }
 
-    // Load submissions for the selected examination.
+    // Load submissions
     async function loadSubmissions(examId) {
+
         if (!examId) {
             submissionsBody.innerHTML = `
                 <tr>
@@ -172,10 +202,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 `${API_URL}/teacher-submissions/exam/${encodeURIComponent(examId)}`
             );
 
-            submissionCount.textContent =
-                `${data.count} submission${data.count === 1 ? "" : "s"}`;
+            const submissions = Array.isArray(data.submissions)
+                ? data.submissions
+                : [];
 
-            if (!data.submissions || data.submissions.length === 0) {
+            submissionCount.textContent =
+                `${submissions.length} submission${submissions.length === 1 ? "" : "s"}`;
+
+            if (submissions.length === 0) {
                 submissionsBody.innerHTML = `
                     <tr>
                         <td colspan="6" class="text-center">
@@ -187,7 +221,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            submissionsBody.innerHTML = data.submissions.map(function (submission) {
+            submissionsBody.innerHTML = submissions.map(function (submission) {
+
                 const studentName =
                     submission.student?.name || "Unknown student";
 
@@ -208,9 +243,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <td>
                             <strong>${escapeHTML(studentName)}</strong>
                             <br>
-                            <small>
-                                Student ID: ${escapeHTML(studentId)}
-                            </small>
+                            <small>Student ID: ${escapeHTML(studentId)}</small>
                             <br>
                             <small>${escapeHTML(studentEmail)}</small>
                         </td>
@@ -229,9 +262,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             </span>
                         </td>
 
-                        <td>
-                            ${escapeHTML(marks)}
-                        </td>
+                        <td>${escapeHTML(marks)}</td>
 
                         <td>
                             <button
@@ -268,7 +299,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Download a student's PDF using the authenticated request.
+    // Download PDF
     async function downloadPDF(submissionId) {
         try {
             const response = await fetch(
@@ -289,6 +320,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const objectURL = URL.createObjectURL(blob);
 
             const link = document.createElement("a");
+
             link.href = objectURL;
             link.download = "CQ-Submission.pdf";
 
@@ -303,13 +335,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Ask for marks and feedback, then submit the grade.
+    // Grade submission
     async function gradeSubmission(
         submissionId,
         studentName,
         existingMarks,
         existingFeedback
     ) {
+
         const marksInput = prompt(
             `Enter marks awarded to ${studentName}:`,
             existingMarks
@@ -360,8 +393,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Handle download and grading button clicks.
+    // Download and grading button events
     submissionsBody.addEventListener("click", function (event) {
+
         const downloadButton = event.target.closest(".download-button");
         const gradeButton = event.target.closest(".grade-button");
 
@@ -379,7 +413,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Load submissions whenever the selected exam changes.
+    // Examination selection event
     examSelect.addEventListener("change", function () {
         pageMessage.textContent = "";
         pageMessage.className = "mb-3";
@@ -387,6 +421,7 @@ document.addEventListener("DOMContentLoaded", function () {
         loadSubmissions(examSelect.value);
     });
 
-    // Initial page load.
+    // Initial loading
     loadExams();
+
 });

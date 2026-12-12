@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,15 +16,24 @@
     <header class="main-header">
         <nav class="navbar">
             <div class="container">
+
                 <a href="../index.html" class="navbar-brand">
                     <span class="brand-icon">E</span>
                     <span class="brand-name">ExamPortal</span>
                 </a>
 
                 <div class="nav-actions">
-                    <span id="teacherName">Teacher</span>
-                    <a href="login.html" class="btn-login" id="logoutButton">Log Out</a>
+                    <span id="teacherName">User</span>
+
+                    <a href="teacher-dashboard.html" class="btn-login" id="dashboardLink">
+                        Dashboard
+                    </a>
+
+                    <a href="login.html" class="btn-login" id="logoutButton">
+                        Log Out
+                    </a>
                 </div>
+
             </div>
         </nav>
     </header>
@@ -31,13 +41,15 @@
     <main class="container py-5">
 
         <div class="dashboard-heading">
-            <span class="section-label">TEACHER PORTAL</span>
+            <span class="section-label" id="portalLabel">TEACHER PORTAL</span>
+
             <h2>Student Management</h2>
+
             <p>View and manage all registered students in the system.</p>
         </div>
 
         <div class="mb-4">
-            <a href="teacher-dashboard.html" class="btn btn-outline-secondary">
+            <a href="teacher-dashboard.html" id="backDashboardLink" class="btn btn-outline-secondary">
                 &larr; Back to Dashboard
             </a>
         </div>
@@ -49,8 +61,10 @@
         <section class="dashboard-panel mt-4">
 
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+
                 <div>
                     <h4>Registered Students</h4>
+
                     <p class="text-muted mb-0">
                         Total Students:
                         <strong id="totalStudents">0</strong>
@@ -60,6 +74,7 @@
                 <button id="refreshButton" class="btn btn-primary">
                     Refresh Students
                 </button>
+
             </div>
 
             <div class="mb-3">
@@ -68,6 +83,7 @@
             </div>
 
             <div class="table-responsive">
+
                 <table class="table table-hover align-middle">
 
                     <thead>
@@ -89,6 +105,7 @@
                     </tbody>
 
                 </table>
+
             </div>
 
             <p class="text-muted mb-0" id="displayCount">
@@ -104,3 +121,4 @@
 </body>
 
 </html>
+```
