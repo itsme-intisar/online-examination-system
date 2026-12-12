@@ -4,16 +4,20 @@
 ================================= */
 
 :root {
-    --primary: #183B56;
-    --primary-dark: #102C42;
-    --accent: #D5A84B;
-    --background: #F5F7FA;
+    --primary: #245B52;
+    --primary-dark: #163D38;
+    --accent: #A78BFA;
+    --background: #FAF7F0;
     --surface: #FFFFFF;
-    --text-primary: #1D2939;
-    --text-secondary: #667085;
-    --border: #E4E7EC;
+    --text-primary: #24312F;
+    --text-secondary: #727D78;
+    --border: #E9E4DA;
 
-    --radius: 12px;
+    --coral: #F28B73;
+    --lavender-light: #F0EBFF;
+    --mint-light: #E8F2EC;
+
+    --radius: 16px;
     --transition: 0.25s ease;
 }
 
@@ -165,11 +169,11 @@ img {
 .hero-section {
     padding: 100px 0;
     background: linear-gradient(
-        115deg,
-        #F5F7FA 0%,
-        #FFFFFF 55%,
-        #EDF2F6 100%
-    );
+    115deg,
+    #F5F0E6 0%,
+    #FAF7F0 55%,
+    #E8F2EC 100%
+);
     overflow: hidden;
 }
 
@@ -182,7 +186,7 @@ img {
     align-items: center;
     gap: 9px;
     color: var(--primary);
-    background: #E8EEF3;
+   background: var(--mint-light);
     padding: 9px 15px;
     border-radius: 30px;
     font-size: 11px;
@@ -208,7 +212,7 @@ img {
 
 .hero-content h1 span {
     display: block;
-    color: #B68B38;
+    color: #A78BFA;
 }
 
 .hero-description {
@@ -236,6 +240,9 @@ img {
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
+    background: var(--lavender-light);
+border: 1px solid #E2D9FF;
+color: #59458F;
     transition: var(--transition);
 }
 
@@ -256,8 +263,9 @@ img {
 }
 
 .btn-secondary-custom:hover {
-    background: white;
-    border-color: var(--primary);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
 }
 
 .hero-trust {
@@ -928,14 +936,21 @@ img {
 .dashboard-heading p {
     color: var(--text-secondary);
 }
+.dashboard-heading {
+    margin-bottom: 30px;
+}
 
+.dashboard-heading h2 {
+    letter-spacing: -0.7px;
+}
 .dashboard-card {
     height: 100%;
     padding: 28px;
     background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border: 1px solid #E9E4DA;
+    border-radius: 16px;
     transition: var(--transition);
+    box-shadow: 0 8px 24px rgba(36, 91, 82, 0.06);
 }
 
 .dashboard-card:hover {
@@ -949,10 +964,11 @@ img {
 }
 
 .dashboard-card h3 {
-    color: var(--primary);
-    font-size: 32px;
+    color: #245B52;
+    font-size: 36px;
     font-weight: 750;
     margin: 12px 0 5px;
+    letter-spacing: -1px;
 }
 
 .dashboard-card p {
@@ -964,27 +980,38 @@ img {
 .dashboard-panel {
     padding: 28px;
     background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border: 1px solid #E9E4DA;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(36, 91, 82, 0.05);
 }
 
 .panel-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
+    gap: 16px;
 }
 
 .dashboard-panel h4 {
-    color: var(--primary-dark);
-    font-size: 19px;
+    color: #163D38;
+    font-size: 21px;
     font-weight: 700;
+    margin-bottom: 0;
+    letter-spacing: -0.4px;
 }
 
 .panel-heading a {
-    color: #A77B28;
+    color: #7456B8;
     font-size: 14px;
     font-weight: 600;
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.panel-heading a:hover {
+    color: #9273E8;
+    text-decoration: underline;
 }
 
 .dashboard-panel th {
@@ -1254,7 +1281,14 @@ body:has(.dashboard-heading .section-label) {
     padding: 16px 12px;
     white-space: nowrap;
 }
-
+.dashboard-panel .table thead th {
+    background: #F0EBFF;
+    color: #59458F;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid #E2D9FF;
+    padding: 15px 12px;
+}
 @media (max-width: 576px) {
     .dashboard-panel .panel-heading h4 {
         font-size: 17px;
