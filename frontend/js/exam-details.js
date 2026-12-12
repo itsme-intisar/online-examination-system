@@ -2,7 +2,6 @@
 const API_URL = "https://online-examination-backend-819n.onrender.com/api";
 
 document.addEventListener("DOMContentLoaded", function () {
-
     const loadingMessage = document.getElementById("loadingMessage");
     const examDetails = document.getElementById("examDetails");
     const pageMessage = document.getElementById("pageMessage");
@@ -61,6 +60,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    // --------------------------------------------------
+    // AUTHENTICATION
+    // --------------------------------------------------
+
     function logout() {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
@@ -71,6 +74,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     logoutButton.addEventListener("click", logout);
+
+    // --------------------------------------------------
+    // COMMON HELPERS
+    // --------------------------------------------------
 
     function showMessage(message, type) {
         pageMessage.textContent = message;
@@ -94,6 +101,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
             return map[character];
         });
+    }
+
+    function getId(value) {
+        if (!value) {
+            return "";
+        }
+
+        if (typeof value === "object") {
+            return String(
+                value._id ||
+                value.id ||
+                value.$oid ||
+                ""
+            );
+        }
+
+        return String(value);
     }
 
     async function apiRequest(url, options = {}) {
@@ -127,6 +151,71 @@ document.addEventListener("DOMContentLoaded", function () {
 
         return date.toLocaleString();
     }
+
+    // --------------------------------------------------
+    // OWNERSHIP PERMISSIONS
+    // --------------------------------------------------
+
+    function canManageExam() {
+        if (!currentExam) {
+            return false;
+        }
+
+        if (user.role === "admin") {
+            return true;
+        }
+
+        if (user.role !== "teacher") {
+            return false;
+        }
+
+        const currentUserId = getId(user._id || user.id);
+        const examCreatorId = getId(currentExam.createdBy);
+
+        return Boolean(
+            currentUserId &&
+            examCreatorId &&
+            currentUserId === examCreatorId
+        );
+    }
+
+    function canManageQuestion(question) {
+        if (user.role === "admin") {
+            return true;
+        }
+
+        if (user.role !== "teacher" || !canManageExam()) {
+            return false;
+        }
+
+        const currentUserId = getId(user._id || user.id);
+        const questionCreatorId = getId(question.createdBy);
+
+        return Boolean(
+            currentUserId &&
+            questionCreatorId &&
+            currentUserId === questionCreatorId
+        );
+    }
+
+    function updateQuestionManagementAccess() {
+        const allowed = canManageExam();
+
+        if (questionForm) {
+            questionForm.style.display = allowed ? "" : "none";
+        }
+
+        if (!allowed && user.role === "teacher") {
+            showMessage(
+                "This examination belongs to another Teacher. You can view its questions but cannot add, edit, or delete them.",
+                "warning"
+            );
+        }
+    }
+
+    // --------------------------------------------------
+    // EXAM DETAILS
+    // --------------------------------------------------
 
     function displayExam(exam) {
         document.getElementById("examTitle").textContent =
@@ -167,6 +256,10 @@ document.addEventListener("DOMContentLoaded", function () {
             `badge fs-6 ${statusClasses[exam.status] || "bg-secondary"}`;
     }
 
+    // --------------------------------------------------
+    // DISPLAY QUESTIONS
+    // --------------------------------------------------
+
     function displayQuestions(questions) {
         const mcqCount = questions.filter(
             question => question.questionType === "mcq"
@@ -198,6 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const isMCQ = question.questionType === "mcq";
             const questionType = isMCQ ? "MCQ" : "CQ";
             const questionTypeClass = isMCQ ? "bg-success" : "bg-info";
+            const canManage = canManageQuestion(question);
 
             let questionContent = "";
 
@@ -271,25 +365,38 @@ document.addEventListener("DOMContentLoaded", function () {
                     ${questionContent}
 
                     <div class="d-flex gap-2 mt-3">
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-warning edit-question-button"
-                            data-id="${escapeHTML(question._id)}">
-                            Edit
-                        </button>
+                        ${canManage
+                    ? `
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-warning edit-question-button"
+                                    data-id="${escapeHTML(question._id)}">
+                                    Edit
+                                </button>
 
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-danger delete-question-button"
-                            data-id="${escapeHTML(question._id)}">
-                            Delete
-                        </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-danger delete-question-button"
+                                    data-id="${escapeHTML(question._id)}">
+                                    Delete
+                                </button>
+                            `
+                    : `
+                                <span class="badge bg-secondary align-self-center">
+                                    View only
+                                </span>
+                            `
+                }
                     </div>
 
                 </div>
             `;
         }).join("");
     }
+
+    // --------------------------------------------------
+    // LOAD EXAMINATION AND QUESTIONS
+    // --------------------------------------------------
 
     async function loadExamDetails() {
         const encodedExamId = encodeURIComponent(examId);
@@ -313,11 +420,16 @@ document.addEventListener("DOMContentLoaded", function () {
             : [];
 
         displayExam(currentExam);
+        updateQuestionManagementAccess();
         displayQuestions(currentQuestions);
 
         loadingMessage.classList.add("d-none");
         examDetails.classList.remove("d-none");
     }
+
+    // --------------------------------------------------
+    // QUESTION FORM
+    // --------------------------------------------------
 
     function updateQuestionTypeFields() {
         const isMCQ = questionTypeInput.value === "mcq";
@@ -350,12 +462,25 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function startEditingQuestion(questionId) {
+        if (!canManageExam()) {
+            showMessage("You cannot manage another Teacher's examination.", "danger");
+            return;
+        }
+
         const question = currentQuestions.find(
-            item => item._id === questionId
+            item => getId(item._id) === getId(questionId)
         );
 
         if (!question) {
             showMessage("Question not found.", "danger");
+            return;
+        }
+
+        if (!canManageQuestion(question)) {
+            showMessage(
+                "You can only edit questions created by you in your own examination.",
+                "danger"
+            );
             return;
         }
 
@@ -405,11 +530,19 @@ document.addEventListener("DOMContentLoaded", function () {
         clearMessage();
     });
 
-    // Add a new question or update an existing question.
+    // --------------------------------------------------
+    // ADD OR UPDATE QUESTION
+    // --------------------------------------------------
+
     questionForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         clearMessage();
+
+        if (!canManageExam()) {
+            showMessage("You cannot add or edit questions in another Teacher's examination.", "danger");
+            return;
+        }
 
         const questionType = questionTypeInput.value;
         const questionText = questionTextInput.value.trim();
@@ -433,6 +566,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!editingQuestionId) {
             questionData.exam = examId;
             questionData.questionType = questionType;
+        } else {
+            const existingQuestion = currentQuestions.find(
+                question => getId(question._id) === getId(editingQuestionId)
+            );
+
+            if (!existingQuestion || !canManageQuestion(existingQuestion)) {
+                showMessage("You cannot edit this question.", "danger");
+                return;
+            }
         }
 
         if (questionType === "mcq") {
@@ -520,6 +662,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
             showMessage(error.message, "danger");
+
         } finally {
             saveQuestionButton.disabled = false;
 
@@ -531,9 +674,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Handle Edit and Delete buttons.
-    questionsContainer.addEventListener("click", async function (event) {
+    // --------------------------------------------------
+    // EDIT AND DELETE BUTTONS
+    // --------------------------------------------------
 
+    questionsContainer.addEventListener("click", async function (event) {
         const editButton = event.target.closest(".edit-question-button");
         const deleteButton = event.target.closest(".delete-question-button");
 
@@ -546,7 +691,24 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        if (!canManageExam()) {
+            showMessage("You cannot delete questions from another Teacher's examination.", "danger");
+            return;
+        }
+
         const questionId = deleteButton.dataset.id;
+
+        const question = currentQuestions.find(
+            item => getId(item._id) === getId(questionId)
+        );
+
+        if (!question || !canManageQuestion(question)) {
+            showMessage(
+                "You can only delete questions created by you in your own examination.",
+                "danger"
+            );
+            return;
+        }
 
         const confirmed = confirm(
             "Are you sure you want to delete this question? This action cannot be undone."
@@ -567,7 +729,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             );
 
-            if (editingQuestionId === questionId) {
+            if (getId(editingQuestionId) === getId(questionId)) {
                 resetQuestionForm();
             }
 
@@ -585,12 +747,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Initial page setup.
+    // --------------------------------------------------
+    // INITIAL PAGE SETUP
+    // --------------------------------------------------
+
     updateQuestionTypeFields();
 
     loadExamDetails().catch(function (error) {
         loadingMessage.classList.add("d-none");
         showMessage(error.message, "danger");
     });
-
 });

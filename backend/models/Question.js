@@ -1,17 +1,22 @@
 
 const mongoose = require("mongoose");
 
-// Define the Question Schema
 const questionSchema = new mongoose.Schema(
     {
-        // Exam to which this question belongs
         exam: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Exam",
             required: true,
         },
 
-        // Type of question: MCQ or CQ
+        // The teacher or admin who created this examination question.
+        // Optional to preserve older questions without ownership records.
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
         questionType: {
             type: String,
             enum: ["mcq", "cq"],
@@ -19,14 +24,12 @@ const questionSchema = new mongoose.Schema(
             required: true,
         },
 
-        // Question text
         questionText: {
             type: String,
             required: true,
             trim: true,
         },
 
-        // Four options are required only for MCQ
         options: {
             type: [
                 {
@@ -43,19 +46,20 @@ const questionSchema = new mongoose.Schema(
                         return true;
                     }
 
-                    return Array.isArray(options) &&
+                    return (
+                        Array.isArray(options) &&
                         options.length === 4 &&
                         options.every(
-                            (option) =>
+                            option =>
                                 typeof option === "string" &&
                                 option.trim().length > 0
-                        );
+                        )
+                    );
                 },
                 message: "An MCQ must have exactly four non-empty options.",
             },
         },
 
-        // Correct answer is required only for MCQ
         correctAnswer: {
             type: String,
             required: function () {
@@ -64,14 +68,12 @@ const questionSchema = new mongoose.Schema(
             trim: true,
         },
 
-        // Marks awarded for this question
         marks: {
             type: Number,
             required: true,
             min: 1,
         },
 
-        // Negative marking applies to MCQ
         negativeMarks: {
             type: Number,
             default: 0,
@@ -83,8 +85,8 @@ const questionSchema = new mongoose.Schema(
     }
 );
 
-// Validate that the MCQ correct answer matches one of its options
 questionSchema.pre("validate", function () {
+
     if (
         this.questionType === "mcq" &&
         this.options &&
@@ -97,7 +99,6 @@ questionSchema.pre("validate", function () {
         );
     }
 
-    // CQ questions do not use negative marking
     if (
         this.questionType === "cq" &&
         this.negativeMarks > 0
@@ -109,7 +110,8 @@ questionSchema.pre("validate", function () {
     }
 });
 
-// Create the Question Model
-const Question = mongoose.model("Question", questionSchema);
+const Question =
+    mongoose.models.Question ||
+    mongoose.model("Question", questionSchema);
 
 module.exports = Question;

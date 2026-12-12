@@ -43,6 +43,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (user.role === "admin") {
         dashboardLink.href = "admin-dashboard.html";
+    } else {
+        dashboardLink.href = "teacher-dashboard.html";
     }
 
     let allExams = [];
@@ -114,21 +116,43 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function getCreatorId(exam) {
-        const creator = exam.createdBy;
+        const creator = exam?.createdBy;
 
         if (creator && typeof creator === "object") {
-            return String(creator._id || creator.id || "");
+            return String(
+                creator._id ||
+                creator.id ||
+                creator.$oid ||
+                ""
+            );
         }
 
         return String(creator || "");
     }
 
-    function canDeleteExam(exam) {
+    function getCurrentUserId() {
+        return String(user._id || user.id || "");
+    }
+
+    // Admin can manage every exam.
+    // Teachers can manage only exams they created.
+    function canManageExam(exam) {
         if (user.role === "admin") {
             return true;
         }
 
-        return getCreatorId(exam) === String(user._id || user.id || "");
+        if (user.role === "teacher") {
+            const creatorId = getCreatorId(exam);
+            const currentUserId = getCurrentUserId();
+
+            return Boolean(
+                creatorId &&
+                currentUserId &&
+                creatorId === currentUserId
+            );
+        }
+
+        return false;
     }
 
     function formatDate(dateValue) {
@@ -222,13 +246,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         examTableBody.innerHTML = filteredExams.map(function (exam) {
             const isPublished = exam.status === "published";
-            const canDelete = canDeleteExam(exam);
+            const canManage = canManageExam(exam);
+
+            const creator = exam.createdBy;
+            const creatorName =
+                creator && typeof creator === "object"
+                    ? creator.name || "Unknown"
+                    : "Unknown";
 
             return `
                 <tr>
-
                     <td>
                         <strong>${escapeHTML(exam.title)}</strong>
+                        <br>
+                        <small class="text-muted">
+                            Created by: ${escapeHTML(creatorName)}
+                            ${canManage && user.role === "teacher"
+                    ? "(Your examination)"
+                    : ""}
+                        </small>
                     </td>
 
                     <td>
@@ -258,27 +294,27 @@ document.addEventListener("DOMContentLoaded", function () {
                                 View Details
                             </a>
 
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-warning edit-exam-button"
-                                data-id="${escapeHTML(exam._id)}">
-                                ${isPublished ? "Rename" : "Edit"}
-                            </button>
-
-                            ${!isPublished
+                            ${canManage
                     ? `
                                     <button
                                         type="button"
-                                        class="btn btn-sm btn-success publish-exam-button"
+                                        class="btn btn-sm btn-warning edit-exam-button"
                                         data-id="${escapeHTML(exam._id)}">
-                                        Publish
+                                        ${isPublished ? "Rename" : "Edit"}
                                     </button>
-                                `
-                    : ""
-                }
 
-                            ${canDelete
-                    ? `
+                                    ${!isPublished
+                        ? `
+                                            <button
+                                                type="button"
+                                                class="btn btn-sm btn-success publish-exam-button"
+                                                data-id="${escapeHTML(exam._id)}">
+                                                Publish
+                                            </button>
+                                        `
+                        : ""
+                    }
+
                                     <button
                                         type="button"
                                         class="btn btn-sm btn-danger delete-exam-button"
@@ -286,12 +322,15 @@ document.addEventListener("DOMContentLoaded", function () {
                                         Delete
                                     </button>
                                 `
-                    : ""
+                    : `
+                                    <span class="badge bg-secondary align-self-center">
+                                        View only
+                                    </span>
+                                `
                 }
 
                         </div>
                     </td>
-
                 </tr>
             `;
         }).join("");
@@ -327,6 +366,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // --------------------------------------------------
 
     async function editExam(examId) {
+        const listedExam = allExams.find(
+            exam => String(exam._id) === String(examId)
+        );
+
+        if (!listedExam || !canManageExam(listedExam)) {
+            showMessage(
+                "You can edit only examinations created by you.",
+                "danger"
+            );
+            return;
+        }
+
         try {
             const data = await apiRequest(
                 `${API_URL}/exams/${encodeURIComponent(examId)}`
@@ -336,6 +387,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (!exam) {
                 throw new Error("Examination not found.");
+            }
+
+            if (!canManageExam(exam)) {
+                throw new Error(
+                    "You can edit only examinations created by you."
+                );
             }
 
             editingExamId = examId;
@@ -348,7 +405,9 @@ document.addEventListener("DOMContentLoaded", function () {
             fullEditFields.style.display = isPublished ? "none" : "block";
 
             document.getElementById("examFormHeading").textContent =
-                isPublished ? "Rename Published Examination" : "Edit Examination";
+                isPublished
+                    ? "Rename Published Examination"
+                    : "Edit Examination";
 
             document.getElementById("description").value =
                 exam.description || "";
@@ -394,6 +453,19 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const selectedExam = allExams.find(
+            exam => String(exam._id) === String(editingExamId)
+        );
+
+        if (!selectedExam || !canManageExam(selectedExam)) {
+            showMessage(
+                "You can edit only examinations created by you.",
+                "danger"
+            );
+            closeEditForm();
+            return;
+        }
+
         const title = document.getElementById("title").value.trim();
 
         if (!title) {
@@ -434,11 +506,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 passingMarks < 0 ||
                 passingMarks > totalMarks
             ) {
-                showMessage("Please enter valid duration and marks.", "danger");
+                showMessage(
+                    "Please enter valid duration and marks.",
+                    "danger"
+                );
                 return;
             }
 
-            if (!startTime || !endTime || new Date(endTime) <= new Date(startTime)) {
+            if (
+                !startTime ||
+                !endTime ||
+                new Date(endTime) <= new Date(startTime)
+            ) {
                 showMessage(
                     "Exam end time must be later than exam start time.",
                     "danger"
@@ -510,6 +589,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // --------------------------------------------------
 
     async function publishExam(examId, button) {
+        const exam = allExams.find(
+            item => String(item._id) === String(examId)
+        );
+
+        if (!exam || !canManageExam(exam)) {
+            showMessage(
+                "You can publish only examinations created by you.",
+                "danger"
+            );
+            return;
+        }
+
         if (!confirm("Are you sure you want to publish this examination?")) {
             return;
         }
@@ -547,14 +638,9 @@ document.addEventListener("DOMContentLoaded", function () {
             item => String(item._id) === String(examId)
         );
 
-        if (!exam) {
-            showMessage("Examination not found.", "danger");
-            return;
-        }
-
-        if (!canDeleteExam(exam)) {
+        if (!exam || !canManageExam(exam)) {
             showMessage(
-                "You can only delete examinations created by you.",
+                "You can delete only examinations created by you.",
                 "danger"
             );
             return;

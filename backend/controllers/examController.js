@@ -4,6 +4,22 @@ const Question = require("../models/Question");
 const MCQAttempt = require("../models/MCQAttempt");
 const Submission = require("../models/Submission");
 
+// Check whether a user can manage an examination.
+const canManageExam = (exam, user) => {
+    if (user.role === "admin") {
+        return true;
+    }
+
+    if (user.role === "teacher") {
+        return (
+            exam.createdBy &&
+            exam.createdBy.toString() === user.id.toString()
+        );
+    }
+
+    return false;
+};
+
 // Create a new exam
 const createExam = async (req, res) => {
     try {
@@ -70,7 +86,9 @@ const createExam = async (req, res) => {
     }
 };
 
-// Get all exams based on user role
+// Get all exams.
+// Teachers and admins can view all examinations.
+// Students can view published examinations only.
 const getAllExams = async (req, res) => {
     try {
         let filter = {};
@@ -97,7 +115,8 @@ const getAllExams = async (req, res) => {
     }
 };
 
-// Get a single exam by ID
+// Get a single exam by ID.
+// Teachers can view other teachers' examinations.
 const getExamById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -144,9 +163,10 @@ const getExamById = async (req, res) => {
     }
 };
 
-// Update an exam
+// Update an exam.
+// Teachers can update only their own examinations.
+// Admins can update any examination.
 // Published exams: only the title can be changed.
-// Draft exams: all existing editable fields can be changed.
 const updateExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -157,6 +177,13 @@ const updateExam = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Exam not found.",
+            });
+        }
+
+        if (!canManageExam(exam, req.user)) {
+            return res.status(403).json({
+                success: false,
+                message: "You can edit only examinations you created.",
             });
         }
 
@@ -195,9 +222,10 @@ const updateExam = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: exam.status === "published"
-                ? "Exam name updated successfully!"
-                : "Exam updated successfully!",
+            message:
+                exam.status === "published"
+                    ? "Exam name updated successfully!"
+                    : "Exam updated successfully!",
             exam,
         });
     } catch (error) {
@@ -220,8 +248,8 @@ const updateExam = async (req, res) => {
 };
 
 // Delete an exam only if no student has attempted or submitted it.
-// Teachers can delete only their own exams.
-// Admins can delete any eligible exam.
+// Teachers can delete only their own examinations.
+// Admins can delete any eligible examination.
 const deleteExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -235,18 +263,13 @@ const deleteExam = async (req, res) => {
             });
         }
 
-        // Teachers can delete only exams they created.
-        if (
-            req.user.role === "teacher" &&
-            exam.createdBy.toString() !== req.user.id.toString()
-        ) {
+        if (!canManageExam(exam, req.user)) {
             return res.status(403).json({
                 success: false,
                 message: "You can delete only examinations you created.",
             });
         }
 
-        // Check whether any student has started or submitted an MCQ attempt.
         const existingAttempt = await MCQAttempt.exists({
             exam: exam._id,
         });
@@ -259,7 +282,6 @@ const deleteExam = async (req, res) => {
             });
         }
 
-        // Check whether any student has submitted a CQ answer.
         const existingSubmission = await Submission.exists({
             exam: exam._id,
         });
@@ -272,7 +294,6 @@ const deleteExam = async (req, res) => {
             });
         }
 
-        // No student activity exists, so remove its questions and exam.
         await Question.deleteMany({ exam: exam._id });
         await Exam.deleteOne({ _id: exam._id });
 
@@ -296,7 +317,9 @@ const deleteExam = async (req, res) => {
     }
 };
 
-// Publish an exam after validating its questions
+// Publish an exam after validating its questions.
+// Teachers can publish only their own examinations.
+// Admins can publish any examination.
 const publishExam = async (req, res) => {
     try {
         const { id } = req.params;
@@ -307,6 +330,13 @@ const publishExam = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Exam not found.",
+            });
+        }
+
+        if (!canManageExam(exam, req.user)) {
+            return res.status(403).json({
+                success: false,
+                message: "You can publish only examinations you created.",
             });
         }
 
@@ -382,8 +412,7 @@ const publishExam = async (req, res) => {
             ) {
                 return res.status(400).json({
                     success: false,
-                    message:
-                        "CQ questions cannot have negative marking.",
+                    message: "CQ questions cannot have negative marking.",
                 });
             }
 
